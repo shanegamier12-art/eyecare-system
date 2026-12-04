@@ -38,6 +38,11 @@
   box-sizing: border-box;
 }
 
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -604,7 +609,12 @@ a:hover {
   margin: 0;
   font-size: 1.1rem;
 }
-.modal-body {
+.modal-html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
   padding: 1.25rem;
 }
 .modal-footer {
@@ -694,6 +704,18 @@ a:hover {
   }
   .topbar-right {
     gap: 0.6rem;
+  }
+}
+
+@media (max-width: 640px) {
+  [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+  .modal-dialog {
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+  .notif-dropdown {
+    max-width: calc(100vw - 1.5rem) !important;
   }
 }
 
