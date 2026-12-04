@@ -496,7 +496,7 @@
       ]);
       downloadCsv(
         `eyecare-appointments-report-${new Date().toISOString().slice(0, 10)}.csv`,
-        ['Appointment Code', 'Date', 'Time', 'Customer Code', 'Patient Name', 'Services', 'Walk-In', 'Status'],
+        ['Appointment Code', 'Date', 'Time', 'Customer Code', 'Customer Name', 'Services', 'Walk-In', 'Status'],
         rows
       );
     }

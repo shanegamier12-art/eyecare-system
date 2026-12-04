@@ -229,7 +229,7 @@ async function initCsrf() {
 
 // Extend API.request to include CSRF header on unsafe methods
 const originalRequest = API.request;
-API.request = async function(endpoint, options = {}) {
+API.request = async function (endpoint, options = {}) {
   const unsafe = ['POST', 'PUT', 'PATCH', 'DELETE'];
   if (options.method && unsafe.includes(options.method.toUpperCase()) && csrfToken) {
     if (!options.headers) options.headers = {};
@@ -248,6 +248,7 @@ async function checkAuth(requiredRole = null) {
     }
     // Load CSRF token now that we have a session
     await initCsrf();
+    window.currentUserRole = data.user.role;
     if (requiredRole && data.user.role !== requiredRole) {
       window.location.href = data.user.role === 'ADMIN' ? '/admin/dashboard.html' : '/portal/dashboard.html';
       return null;
@@ -282,6 +283,56 @@ async function handleLogout() {
   }
 }
 
+function getNotifCategoryIcon(category, referenceType) {
+  const key = String(referenceType || category || '').toUpperCase();
+  if (key.includes('APPOINTMENT') || key === 'RESCHEDULE_REQUEST') return 'bi-calendar2-check';
+  if (key.includes('EXAM')) return 'bi-clipboard2-pulse';
+  if (key.includes('PRESCRIPTION')) return 'bi-file-earmark-medical';
+  if (key.includes('ORDER')) return 'bi-bag-check';
+  if (key.includes('PRODUCT') || key === 'LOW_STOCK') return 'bi-exclamation-triangle';
+  return 'bi-bell';
+}
+
+function initMobileNav() {
+  const sidebar = document.querySelector('.app-sidebar');
+  const topbarLeft = document.querySelector('.app-topbar .topbar-left');
+  if (!sidebar || !topbarLeft || topbarLeft.querySelector('.mobile-menu-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mobile-menu-btn no-print';
+  btn.setAttribute('aria-label', 'Toggle navigation menu');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = '<i class="bi bi-list"></i>';
+  topbarLeft.prepend(btn);
+
+  let backdrop = document.querySelector('.sidebar-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.className = 'sidebar-backdrop no-print';
+    document.body.appendChild(backdrop);
+  }
+
+  const closeDrawer = () => {
+    sidebar.classList.remove('mobile-open');
+    backdrop.classList.remove('show');
+    btn.setAttribute('aria-expanded', 'false');
+  };
+
+  btn.addEventListener('click', () => {
+    const isOpen = sidebar.classList.toggle('mobile-open');
+    backdrop.classList.toggle('show', isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+  });
+
+  backdrop.addEventListener('click', closeDrawer);
+  sidebar.querySelectorAll('.nav-link').forEach((link) => {
+    link.addEventListener('click', closeDrawer);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', initMobileNav);
+
 // Notification bells & drawer polling
 async function initNotifications() {
   const bellBtn = document.getElementById('notifDropdownBtn');
@@ -306,12 +357,23 @@ async function initNotifications() {
       }
 
       listEl.innerHTML = data.data.slice(0, 7).map(n => `
-        <div class="notif-item p-2 border-bottom ${n.is_read ? 'read' : 'unread bg-light'}" onclick="markNotifRead(${n.id})">
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="fw-bold small text-navy">${Format.escapeHtml(n.title)}</span>
-            <span class="text-muted" style="font-size: 0.75rem;">${Format.dateTime(n.created_at)}</span>
+        <div class="notif-item ${n.is_read ? 'read' : 'unread'}"
+             style="cursor: pointer;"
+             data-notif-id="${n.id}"
+             data-category="${Format.escapeHtml(n.category || '')}"
+             data-ref-type="${Format.escapeHtml(n.reference_type || '')}"
+             data-ref-id="${Format.escapeHtml(n.reference_id || '')}"
+             onclick="handleNotificationClick(this)">
+          <div style="display:flex;align-items:flex-start;gap:0.65rem;">
+            <span class="notif-cat-icon"><i class="bi ${getNotifCategoryIcon(n.category, n.reference_type)}"></i></span>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+                <span class="fw-bold small text-navy">${Format.escapeHtml(n.title)}</span>
+                <span class="text-muted" style="font-size: 0.7rem;white-space:nowrap;">${Format.dateTime(n.created_at)}</span>
+              </div>
+              <div class="small text-secondary" style="margin-top:0.15rem;">${Format.escapeHtml(n.message)}</div>
+            </div>
           </div>
-          <div class="small text-secondary mt-1">${Format.escapeHtml(n.message)}</div>
         </div>
       `).join('');
     } catch (err) {
@@ -336,7 +398,68 @@ async function markNotifRead(id) {
         badgeEl.classList.add('d-none');
       }
     }
-  } catch (err) {}
+  } catch (err) { }
+}
+
+function resolveNotificationTarget(role, category, referenceType, referenceId) {
+  const r = String(role || window.currentUserRole || '').toUpperCase();
+  const refType = String(referenceType || '').trim().toUpperCase();
+  const cat = String(category || '').trim().toUpperCase();
+  const refId = referenceId !== null && referenceId !== undefined && String(referenceId).trim() !== ''
+    ? String(referenceId).trim()
+    : '';
+  const key = refType || cat;
+  const idQuery = refId ? `?id=${encodeURIComponent(refId)}` : '';
+
+  if (r === 'ADMIN') {
+    if (key.includes('APPOINTMENT') || key === 'RESCHEDULE_REQUEST') {
+      return `/admin/appointments.html${idQuery}`;
+    }
+    if (key.includes('EXAM')) {
+      return `/admin/examinations.html${idQuery}`;
+    }
+    if (key.includes('PRESCRIPTION')) {
+      return `/admin/prescriptions.html${idQuery}`;
+    }
+    if (key.includes('ORDER')) {
+      return `/admin/orders.html${idQuery}`;
+    }
+    if (key.includes('PRODUCT') || key === 'LOW_STOCK') {
+      return `/admin/inventory.html${idQuery}`;
+    }
+    return '/admin/dashboard.html';
+  }
+
+  if (key.includes('APPOINTMENT') || key === 'RESCHEDULE_REQUEST') {
+    return `/portal/appointments.html${idQuery}`;
+  }
+  if (key.includes('EXAM')) {
+    return `/portal/records.html${refId ? `?type=examination&id=${encodeURIComponent(refId)}` : ''}`;
+  }
+  if (key.includes('PRESCRIPTION')) {
+    return `/portal/records.html${refId ? `?type=prescription&id=${encodeURIComponent(refId)}` : ''}`;
+  }
+  if (key.includes('ORDER')) {
+    return `/portal/orders.html${idQuery}`;
+  }
+  return '/portal/dashboard.html';
+}
+
+async function handleNotificationClick(el) {
+  if (!el) return;
+  const id = el.dataset.notifId;
+  const category = el.dataset.category;
+  const referenceType = el.dataset.refType;
+  const referenceId = el.dataset.refId;
+
+  if (id && el.classList.contains('unread')) {
+    el.classList.remove('unread', 'bg-light');
+    el.classList.add('read');
+    await markNotifRead(id);
+  }
+
+  const targetUrl = resolveNotificationTarget(window.currentUserRole, category, referenceType, referenceId);
+  window.location.href = targetUrl;
 }
 
 async function markAllNotificationsRead() {
@@ -373,10 +496,10 @@ const PatientSummary = {
     const visitsHtml = visits.length === 0
       ? '<div class="text-muted small" style="padding:0.75rem;border:1px dashed #E2E8F0;border-radius:6px;">No appointments recorded yet.</div>'
       : visits.map(v => {
-          const servicesText = (v.services || []).map(s => Format.escapeHtml(s.service_name)).join(', ') || 'General Consultation';
-          const examsHtml = (v.examinations || []).length === 0
-            ? '<div class="small text-muted" style="margin-top:0.5rem;"><em>No examination record linked to this appointment yet.</em></div>'
-            : v.examinations.map(ex => `
+        const servicesText = (v.services || []).map(s => Format.escapeHtml(s.service_name)).join(', ') || 'General Consultation';
+        const examsHtml = (v.examinations || []).length === 0
+          ? '<div class="small text-muted" style="margin-top:0.5rem;"><em>No examination record linked to this appointment yet.</em></div>'
+          : v.examinations.map(ex => `
                 <div style="margin-top:0.65rem;padding:0.65rem;background:#F5F7FA;border-left:3px solid #20A6A1;border-radius:4px;">
                   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.4rem;">
                     <span class="small"><strong>Exam ${Format.escapeHtml(ex.examination_code)}</strong> • ${Format.date(ex.examination_date)}</span>
@@ -393,7 +516,7 @@ const PatientSummary = {
                 </div>
               `).join('');
 
-          return `
+        return `
             <div style="border:1px solid #E2E8F0;border-radius:6px;padding:0.85rem;margin-bottom:0.75rem;background:#FFFFFF;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
                 <div>
@@ -407,7 +530,7 @@ const PatientSummary = {
               ${examsHtml}
             </div>
           `;
-        }).join('');
+      }).join('');
 
     const standaloneExamsHtml = unlinkedExams.length === 0 ? '' : `
       <div style="margin-top:1rem;">

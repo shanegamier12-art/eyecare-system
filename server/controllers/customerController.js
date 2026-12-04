@@ -340,7 +340,7 @@ exports.getPortalRecords = async (req, res) => {
     return res.json({ success: true, data: bundle });
   } catch (err) {
     console.error('Get portal records error:', err);
-    return res.status(500).json({ success: false, message: 'Failed to retrieve patient records.' });
+    return res.status(500).json({ success: false, message: 'Failed to retrieve customer records.' });
   }
 };
 

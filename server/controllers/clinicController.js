@@ -62,6 +62,9 @@ exports.updateClinicSettings = async (req, res) => {
   if (!clinic_name || !String(clinic_name).trim()) {
     return res.status(400).json({ success: false, message: 'Clinic name is required.' });
   }
+  if (!open_days || !String(open_days).trim()) {
+    return res.status(400).json({ success: false, message: 'Please select at least one operating day.' });
+  }
 
   const parsedLimit = max_daily_appointments !== undefined ? Number(max_daily_appointments) : 10;
   if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 200) {

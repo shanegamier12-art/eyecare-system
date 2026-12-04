@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Appointments – EyeCare Patient Portal</title>
+  <title>My Appointments – EyeCare Customer Portal</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <link rel="stylesheet" href="/css/style.css">
@@ -14,7 +14,7 @@
     <aside class="app-sidebar" style="background-color: #0e2f50;">
       <div class="sidebar-brand">
         <i class="bi bi-eye-fill"></i>
-        <span>Patient Portal</span>
+        <span>Customer Portal</span>
       </div>
       <ul class="sidebar-nav">
         <li class="nav-item"><a href="/portal/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Overview</span></a></li>
@@ -46,7 +46,7 @@
         <!-- Daily Capacity Notice -->
         <div class="card" style="background: #ebf8fa; border-color: #b2e5e7; padding: 0.75rem 1.25rem;">
           <small class="text-primary">
-            <i class="bi bi-info-circle-fill"></i> Appointments are subject to our 10-patient daily capacity limit. You can reschedule or cancel eligible pending and approved visits anytime.
+            <i class="bi bi-info-circle-fill"></i> Appointments are subject to our <span id="dailyCapacityLimitText">...</span>-customer daily capacity limit. You can reschedule or cancel eligible pending and approved visits anytime.
           </small>
         </div>
 
@@ -133,7 +133,7 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <div class="form-group">
               <label class="form-label">New Date *</label>
-              <input type="date" id="reschedDate" class="form-control" required>
+              <input type="date" id="reschedDate" class="form-control" required onchange="checkRescheduleDate(this.value)">
             </div>
             <div class="form-group">
               <label class="form-label">New Time *</label>
@@ -161,17 +161,41 @@
     function closeModal(id) { document.getElementById(id).classList.remove('show'); }
     function openModal(id) { document.getElementById(id).classList.add('show'); }
 
+    async function checkRescheduleDate(date) {
+      if (!date) return;
+      try {
+        const res = await API.request(`/api/appointments/check-capacity?date=${encodeURIComponent(date)}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (res.is_closed_day) {
+          Alert.error(`Clinic is closed on ${res.closed_day_name || 'this day'}. Operating days: ${res.open_days || ''}.`, 'Closed Day');
+          document.getElementById('reschedDate').value = '';
+        } else if (res.is_full) {
+          Alert.error(`Selected reschedule date is already fully booked (${res.active_count}/${res.max_capacity}). Please pick another date.`, 'Fully Booked');
+          document.getElementById('reschedDate').value = '';
+        }
+      } catch (e) {}
+    }
+
     async function checkCapacity(date) {
       if (!date) return;
       try {
-        const res = await API.get('/api/appointments/check-capacity', { date });
+        const res = await API.request(`/api/appointments/check-capacity?date=${encodeURIComponent(date)}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
         const feedback = document.getElementById('capacityFeedback');
         const submitBtn = document.getElementById('bookSubmitBtn');
-        if (res.is_full) {
-          feedback.innerHTML = '<span class="text-danger font-weight-bold">Fully booked for this day. Please select another date.</span>';
+        const maxCap = res.max_capacity ?? res.max_daily_appointments;
+        if (res.is_closed_day) {
+          feedback.innerHTML = `<span class="text-danger fw-bold">Clinic is closed on ${Format.escapeHtml(res.closed_day_name || 'this day')}. Operating days: ${Format.escapeHtml(res.open_days || '')}.</span>`;
+          submitBtn.disabled = true;
+        } else if (res.is_full || res.remaining_slots <= 0) {
+          feedback.innerHTML = `<span class="text-danger font-weight-bold">Fully booked for this day (${res.active_count}/${maxCap}). Please select another date.</span>`;
           submitBtn.disabled = true;
         } else {
-          feedback.innerHTML = `<span class="text-success">${res.remaining_slots} of ${res.max_capacity || 10} slots available on this date.</span>`;
+          feedback.innerHTML = `<span class="text-success">${res.remaining_slots} of ${maxCap} slots available on this date.</span>`;
           submitBtn.disabled = false;
         }
       } catch (e) {}
@@ -273,6 +297,7 @@
     });
 
     function openRescheduleModal(id) {
+      loadPortalDailyCapacity();
       document.getElementById('rescheduleApptId').value = id;
       openModal('rescheduleModal');
     }
@@ -300,7 +325,7 @@
       const confirm = await Alert.confirm('Are you sure you want to cancel this appointment?', 'Cancel Appointment', 'Yes, Cancel');
       if (confirm.isConfirmed) {
         try {
-          await API.post(`/api/appointments/${id}/cancel`, { cancellation_reason: 'Cancelled by patient' });
+          await API.post(`/api/appointments/${id}/cancel`, { cancellation_reason: 'Cancelled by customer' });
           Alert.success('Appointment cancelled.');
           loadMyAppointments();
         } catch (err) {
@@ -309,9 +334,22 @@
       }
     }
 
+    async function loadPortalDailyCapacity() {
+      try {
+        const info = await API.request('/api/public/clinic-info', { method: 'GET', cache: 'no-store' });
+        const limit = parseInt(info?.clinic?.max_daily_appointments, 10);
+        const el = document.getElementById('dailyCapacityLimitText');
+        if (el && Number.isInteger(limit) && limit >= 1) {
+          el.textContent = String(limit);
+        }
+      } catch (_) {}
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await checkAuth('CUSTOMER');
-      if (user) loadMyAppointments();
+      if (user) {
+        await Promise.all([loadPortalDailyCapacity(), loadMyAppointments()]);
+      }
     });
   </script>
 </body>

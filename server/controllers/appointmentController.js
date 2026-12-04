@@ -9,21 +9,111 @@ const { logActivity, createNotification, notifyAdmins } = require('../utils/audi
 
 const DEFAULT_MAX_DAILY_APPOINTMENTS = 10;
 
-async function getMaxDailyAppointments(executor = db) {
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAY_MAP = {
+  sun: 0, sunday: 0,
+  mon: 1, monday: 1,
+  tue: 2, tues: 2, tuesday: 2,
+  wed: 3, wednesday: 3,
+  thu: 4, thur: 4, thurs: 4, thursday: 4,
+  fri: 5, friday: 5,
+  sat: 6, saturday: 6
+};
+
+function parseOpenWeekdays(openDaysStr) {
+  if (!openDaysStr || !String(openDaysStr).trim()) {
+    return new Set([1, 2, 3, 4, 5, 6]); // Default Mon-Sat
+  }
+  const raw = String(openDaysStr).trim().toLowerCase();
+  if (raw.includes('daily') || raw.includes('every day') || raw.includes('7 days')) {
+    return new Set([0, 1, 2, 3, 4, 5, 6]);
+  }
+  const rangeMatch = raw.match(/(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\s*(?:-|–|—|to)\s*(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)/);
+  if (rangeMatch) {
+    const start = WEEKDAY_MAP[rangeMatch[1]];
+    const end = WEEKDAY_MAP[rangeMatch[2]];
+    if (start !== undefined && end !== undefined) {
+      const set = new Set();
+      let cur = start;
+      for (let i = 0; i < 7; i++) {
+        set.add(cur);
+        if (cur === end) break;
+        cur = (cur + 1) % 7;
+      }
+      return set;
+    }
+  }
+  const found = new Set();
+  for (const [token, idx] of Object.entries(WEEKDAY_MAP)) {
+    if (new RegExp(`\\b${token}\\b`).test(raw)) found.add(idx);
+  }
+  return found.size > 0 ? found : new Set([1, 2, 3, 4, 5, 6]);
+}
+
+async function getClinicSchedule(executor = db) {
   try {
     const res = await executor.query(
-      'SELECT max_daily_appointments FROM clinic_settings ORDER BY id ASC LIMIT 1'
+      'SELECT max_daily_appointments, open_days FROM clinic_settings ORDER BY id ASC LIMIT 1'
     );
     const val = parseInt(res.rows[0]?.max_daily_appointments, 10);
-    return Number.isInteger(val) && val >= 1 ? val : DEFAULT_MAX_DAILY_APPOINTMENTS;
-  } catch (err) {
-    return DEFAULT_MAX_DAILY_APPOINTMENTS;
+    const openDays = res.rows[0]?.open_days || 'Monday – Saturday';
+    return {
+      maxDailyAppointments: Number.isInteger(val) && val >= 1 ? val : DEFAULT_MAX_DAILY_APPOINTMENTS,
+      openDays,
+      openWeekdays: parseOpenWeekdays(openDays)
+    };
+  } catch (_) {
+    return {
+      maxDailyAppointments: DEFAULT_MAX_DAILY_APPOINTMENTS,
+      openDays: 'Monday – Saturday',
+      openWeekdays: new Set([1, 2, 3, 4, 5, 6])
+    };
   }
+}
+
+function isDateOpenForSchedule(dateStr, schedule) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) return { open: true };
+  const dayIdx = new Date(`${dateStr}T12:00:00Z`).getUTCDay();
+  const open = schedule.openWeekdays.has(dayIdx);
+  return { open, dayName: WEEKDAY_NAMES[dayIdx] };
+}
+
+async function autoMarkPastDueNoShow() {
+  try {
+    const res = await db.query(
+      `UPDATE appointments
+       SET status = 'No Show', updated_at = CURRENT_TIMESTAMP
+       WHERE appointment_date < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date
+         AND status IN ('Pending', 'Approved')
+       RETURNING id, appointment_code`
+    );
+    for (const row of res.rows) {
+      await logActivity({
+        actor_user_id: null,
+        actor_role: 'SYSTEM',
+        action: 'AUTO_NO_SHOW',
+        module: 'APPOINTMENTS',
+        record_id: row.id,
+        description: `Appointment ${row.appointment_code} automatically marked as No Show (past-due date in Asia/Manila)`,
+        ip_address: '127.0.0.1'
+      }).catch(() => {});
+    }
+  } catch (err) {
+    console.error('Auto No Show error:', err.message);
+  }
+}
+
+exports.autoMarkPastDueNoShow = autoMarkPastDueNoShow;
+
+async function getMaxDailyAppointments(executor = db) {
+  const sched = await getClinicSchedule(executor);
+  return sched.maxDailyAppointments;
 }
 
 // List appointments with filters (date range, status, customer, search)
 exports.listAppointments = async (req, res) => {
   try {
+    await autoMarkPastDueNoShow();
     const { status, date, start_date, end_date, search, customer_id, page = 1, limit = 20 } = req.query;
     const offset = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10);
 
@@ -161,9 +251,11 @@ exports.checkDateCapacity = async (req, res) => {
       [date]
     );
 
-    const maxDailyAppointments = await getMaxDailyAppointments(db);
+    const schedule = await getClinicSchedule(db);
+    const maxDailyAppointments = schedule.maxDailyAppointments;
+    const dayCheck = isDateOpenForSchedule(date, schedule);
     const activeCount = parseInt(countRes.rows[0].active_count, 10);
-    const remainingSlots = Math.max(0, maxDailyAppointments - activeCount);
+    const remainingSlots = dayCheck.open ? Math.max(0, maxDailyAppointments - activeCount) : 0;
 
     // Also get existing booked times for this date to help client avoid time collisions
     const timesRes = await db.query(
@@ -180,9 +272,12 @@ exports.checkDateCapacity = async (req, res) => {
       date,
       max_capacity: maxDailyAppointments,
       max_daily_appointments: maxDailyAppointments,
+      open_days: schedule.openDays,
+      is_closed_day: !dayCheck.open,
+      closed_day_name: dayCheck.open ? null : dayCheck.dayName,
       active_count: activeCount,
       remaining_slots: remainingSlots,
-      is_full: activeCount >= maxDailyAppointments,
+      is_full: !dayCheck.open || activeCount >= maxDailyAppointments,
       booked_times: timesRes.rows.map(r => r.appointment_time)
     });
   } catch (err) {
@@ -224,6 +319,16 @@ exports.createAppointment = async (req, res) => {
     }
 
     await client.query('BEGIN');
+
+    const schedule = await getClinicSchedule(client);
+    const dayCheck = isDateOpenForSchedule(appointment_date, schedule);
+    if (!dayCheck.open) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: `Clinic is closed on ${dayCheck.dayName} (${appointment_date}). Operating days: ${schedule.openDays}.`
+      });
+    }
 
     // Serialize concurrent capacity checks for the target date within this transaction
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [appointment_date]);
@@ -459,7 +564,16 @@ exports.requestReschedule = async (req, res) => {
       [requested_date]
     );
 
-    const maxDailyAppointments = await getMaxDailyAppointments(db);
+    const schedule = await getClinicSchedule(db);
+    const dayCheck = isDateOpenForSchedule(requested_date, schedule);
+    if (!dayCheck.open) {
+      return res.status(400).json({
+        success: false,
+        message: `Clinic is closed on ${dayCheck.dayName} (${requested_date}). Operating days: ${schedule.openDays}.`
+      });
+    }
+
+    const maxDailyAppointments = schedule.maxDailyAppointments;
     if (parseInt(capRes.rows[0].active_count, 10) >= maxDailyAppointments) {
       return res.status(422).json({
         success: false,
@@ -555,6 +669,16 @@ exports.approveReschedule = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     await client.query('BEGIN');
+
+    const schedule = await getClinicSchedule(client);
+    const dayCheck = isDateOpenForSchedule(appointment_date, schedule);
+    if (!dayCheck.open) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: `Clinic is closed on ${dayCheck.dayName} (${appointment_date}). Operating days: ${schedule.openDays}.`
+      });
+    }
 
     const apptRes = await client.query('SELECT * FROM appointments WHERE id = $1 FOR UPDATE', [id]);
     if (apptRes.rows.length === 0) {

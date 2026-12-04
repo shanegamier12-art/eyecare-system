@@ -540,7 +540,13 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await checkAuth('ADMIN');
-      if (user) loadOrders();
+      if (user) {
+        await loadOrders();
+        const targetId = new URLSearchParams(window.location.search).get('id');
+        if (targetId && !isNaN(Number(targetId))) {
+          viewOrderReceipt(Number(targetId));
+        }
+      }
     });
   </script>
 </body>

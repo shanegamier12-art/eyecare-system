@@ -4,24 +4,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EyeCare – Optical & Patient Management</title>
+  <title>EyeCare – Optical &amp; Customer Management</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     :root {
-      --primary-navy: #123B62;
-      --primary-navy-deep: #0B2742;
-      --secondary-teal: #20A6A1;
-      --secondary-teal-hover: #188B87;
-      --teal-soft: #EAF7F6;
-      --navy-soft: #EEF3F8;
-      --surface-white: #FFFFFF;
-      --canvas-bg: #F5F7FA;
-      --text-primary: #263445;
-      --text-muted: #7B8794;
-      --border-subtle: #E2E8F0;
-      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-sm: 0 4px 12px rgba(18, 59, 98, 0.05);
-      --shadow-md: 0 12px 30px rgba(18, 59, 98, 0.08);
+      --navy-deep: #081830;
+      --navy-main: #0f294a;
+      --cobalt-bright: #3b82f6;
+      --cobalt-deep: #1d4ed8;
+      --aqua-glow: #14b8a6;
+      --lavender-glow: #a78bfa;
+      --glass-surface: linear-gradient(145deg,
+          rgba(255, 255, 255, 0.86) 0%,
+          rgba(241, 247, 255, 0.62) 55%,
+          rgba(255, 255, 255, 0.76) 100%);
+      --glass-card: linear-gradient(155deg,
+          rgba(255, 255, 255, 0.88) 0%,
+          rgba(245, 250, 255, 0.64) 100%);
+      --glass-border: rgba(255, 255, 255, 0.94);
+      --glass-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.98),
+        inset 0 -2px 8px rgba(59, 130, 246, 0.06),
+        0 18px 40px rgba(15, 41, 74, 0.09);
+      --glass-shadow-hover:
+        inset 0 2px 4px rgba(255, 255, 255, 1),
+        inset 0 -2px 10px rgba(59, 130, 246, 0.12),
+        0 24px 50px rgba(29, 78, 216, 0.16);
+      --text-primary: #0a1128;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
     }
 
     *,
@@ -36,32 +47,86 @@
 
     body {
       margin: 0;
-      background: var(--canvas-bg);
+      min-height: 100vh;
+      position: relative;
+      background:
+        radial-gradient(circle at 10% 8%, rgba(125, 211, 252, 0.55) 0%, transparent 44%),
+        radial-gradient(circle at 90% 12%, rgba(196, 181, 253, 0.45) 0%, transparent 46%),
+        radial-gradient(circle at 82% 82%, rgba(153, 246, 228, 0.48) 0%, transparent 48%),
+        radial-gradient(circle at 18% 85%, rgba(254, 215, 170, 0.36) 0%, transparent 45%),
+        linear-gradient(155deg, #eaf2ff 0%, #f6faff 50%, #e4efff 100%);
       color: var(--text-primary);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
-    /* Sticky SaaS Top Navbar */
+    /* Sculpted 3D Glass Orbs & Ambient Glows */
+    .glass-orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-ambient-a {
+      width: 420px;
+      height: 420px;
+      top: -90px;
+      left: -110px;
+      background: radial-gradient(circle at 35% 35%, rgba(96, 165, 250, 0.36), rgba(167, 139, 250, 0.12) 65%, transparent 75%);
+      filter: blur(28px);
+    }
+
+    .orb-ambient-b {
+      width: 440px;
+      height: 440px;
+      top: 220px;
+      right: -130px;
+      background: radial-gradient(circle at 30% 30%, rgba(167, 139, 250, 0.34), rgba(45, 212, 191, 0.12) 65%, transparent 75%);
+      filter: blur(32px);
+    }
+
+    .orb-3d-ring {
+      width: 150px;
+      height: 150px;
+      bottom: 80px;
+      left: 4%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(147, 197, 253, 0.22));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.95),
+        0 18px 36px rgba(29, 78, 216, 0.12);
+    }
+
+    /* Floating Glass Navbar */
     .navbar {
       position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border-subtle);
+      top: 0.65rem;
+      z-index: 200;
+      padding: 0 1.25rem;
     }
 
     .navbar-inner {
       max-width: 1160px;
       margin: 0 auto;
-      padding: 0.85rem 1.5rem;
+      padding: 0.68rem 1.25rem;
+      border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
+      position: relative;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+        0 14px 32px rgba(15, 41, 74, 0.08);
     }
 
     .brand {
@@ -69,129 +134,196 @@
       align-items: center;
       gap: 0.65rem;
       text-decoration: none;
-      color: var(--primary-navy);
-      font-weight: 700;
-      font-size: 1.18rem;
+      color: var(--text-primary);
+      font-weight: 750;
+      font-size: 1.12rem;
       letter-spacing: -0.02em;
+      flex-shrink: 0;
     }
 
     .brand-badge {
       width: 38px;
       height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--primary-navy) 0%, #1B5286 100%);
-      color: #FFFFFF;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #60a5fa 0%, #2563eb 55%, #1e3a8a 100%);
+      color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
-      box-shadow: 0 4px 10px rgba(18, 59, 98, 0.16);
+      font-size: 1.12rem;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.75),
+        0 8px 18px rgba(37, 99, 235, 0.28);
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 2rem;
+      gap: 0.3rem;
+      background: rgba(241, 245, 249, 0.7);
+      padding: 0.25rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
     .nav-links a {
       text-decoration: none;
-      color: var(--text-muted);
-      font-size: 0.92rem;
-      font-weight: 500;
-      transition: color 0.15s ease;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      transition: all 0.16s ease;
     }
 
     .nav-links a:hover {
-      color: var(--primary-navy);
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 4px 12px rgba(15, 41, 74, 0.06);
     }
 
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
+      flex-shrink: 0;
     }
 
-    /* Buttons */
+    .mobile-menu-btn {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-primary);
+      font-size: 1.2rem;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        0 6px 16px rgba(15, 41, 74, 0.08);
+    }
+
+    /* Liquid Glass Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
+      gap: 0.48rem;
       font-family: inherit;
       font-size: 0.9rem;
-      font-weight: 600;
+      font-weight: 650;
       line-height: 1;
       text-decoration: none;
-      border-radius: 9px;
-      padding: 0.68rem 1.15rem;
+      border-radius: 999px;
+      padding: 0.68rem 1.25rem;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: all 0.18s ease;
       white-space: nowrap;
+      min-height: 40px;
     }
 
     .btn-primary {
-      background: var(--secondary-teal);
-      color: #FFFFFF;
-      border: 1px solid var(--secondary-teal);
-      box-shadow: 0 2px 6px rgba(32, 166, 161, 0.25);
+      background: linear-gradient(135deg, #4f8cff 0%, #2563eb 52%, #1d4ed8 100%);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.6);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.65),
+        inset 0 -2px 5px rgba(15, 23, 42, 0.15),
+        0 12px 26px rgba(29, 78, 216, 0.32);
     }
 
     .btn-primary:hover {
-      background: var(--secondary-teal-hover);
-      border-color: var(--secondary-teal-hover);
-      transform: translateY(-1px);
+      transform: translateY(-1.5px);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.8),
+        inset 0 -2px 6px rgba(15, 23, 42, 0.15),
+        0 16px 32px rgba(29, 78, 216, 0.42);
     }
 
     .btn-secondary {
-      background: var(--surface-white);
+      background: rgba(255, 255, 255, 0.82);
       color: var(--text-primary);
-      border: 1px solid var(--border-subtle);
-      box-shadow: var(--shadow-xs);
+      border: 1.5px solid rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+        0 8px 18px rgba(15, 41, 74, 0.07);
     }
 
     .btn-secondary:hover {
-      border-color: #CBD5E1;
-      background: #F8FAFC;
-      color: var(--primary-navy);
+      background: rgba(255, 255, 255, 0.98);
+      transform: translateY(-1px);
     }
 
-    .btn-hero-ghost {
-      background: rgba(255, 255, 255, 0.08);
-      color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.24);
+    .btn-hero-glass {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.65),
+        0 12px 26px rgba(8, 24, 48, 0.24);
     }
 
-    .btn-hero-ghost:hover {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: rgba(255, 255, 255, 0.45);
+    .btn-hero-glass:hover {
+      background: rgba(255, 255, 255, 0.32);
+      transform: translateY(-1.5px);
     }
 
-    /* Clean SaaS Hero Section */
+    /* Hero Section */
     .hero {
       position: relative;
-      background:
-        radial-gradient(circle at 50% 10%, rgba(32, 166, 161, 0.2) 0%, transparent 50%),
-        linear-gradient(150deg, var(--primary-navy-deep) 0%, var(--primary-navy) 62%, #164875 100%);
-      color: #FFFFFF;
-      padding: 4.75rem 1.5rem 4.25rem;
-      text-align: center;
-      overflow: hidden;
+      z-index: 1;
+      padding: 1.35rem 1.25rem 0.5rem;
     }
 
-    .hero::before {
+    .hero-glass-panel {
+      position: relative;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 4rem 2rem 3.5rem;
+      border-radius: 30px;
+      text-align: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(125, 211, 252, 0.52) 0%, transparent 48%),
+        radial-gradient(circle at 86% 20%, rgba(196, 181, 253, 0.45) 0%, transparent 50%),
+        radial-gradient(circle at 50% 95%, rgba(94, 234, 212, 0.3) 0%, transparent 55%),
+        linear-gradient(145deg, rgba(11, 31, 61, 0.9) 0%, rgba(29, 78, 216, 0.84) 58%, rgba(15, 118, 110, 0.8) 100%);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1.5px solid rgba(255, 255, 255, 0.68);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.65),
+        inset 0 -3px 12px rgba(255, 255, 255, 0.14),
+        0 26px 60px rgba(15, 41, 74, 0.2);
+      color: #ffffff;
+    }
+
+    .hero-glass-panel::before {
       content: "";
       position: absolute;
-      inset: 0;
-      background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-      background-size: 36px 36px;
+      width: 280px;
+      height: 280px;
+      top: -90px;
+      right: -70px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.32), transparent 70%);
       pointer-events: none;
     }
 
     .hero-inner {
       position: relative;
-      max-width: 760px;
+      max-width: 740px;
       margin: 0 auto;
     }
 
@@ -199,150 +331,173 @@
       display: inline-flex;
       align-items: center;
       gap: 0.55rem;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #E2F8F7;
-      padding: 0.42rem 0.95rem;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1.2px solid rgba(255, 255, 255, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #f8fafc;
+      padding: 0.45rem 1.05rem;
       border-radius: 999px;
       font-size: 0.85rem;
-      font-weight: 500;
-      margin-bottom: 1.25rem;
+      font-weight: 550;
+      margin-bottom: 1.3rem;
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.55),
+        0 8px 20px rgba(8, 24, 48, 0.16);
     }
 
     .status-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #34D399;
-      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+      background: #34d399;
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.3);
+      flex-shrink: 0;
     }
 
     .hero-title {
       margin: 0 0 1rem;
-      font-size: clamp(2.15rem, 4.2vw, 3.2rem);
-      line-height: 1.14;
+      font-size: clamp(2.15rem, 4.3vw, 3.25rem);
+      line-height: 1.12;
       font-weight: 800;
       letter-spacing: -0.025em;
-      color: #FFFFFF;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(8, 24, 48, 0.25);
     }
 
     .hero-desc {
-      margin: 0 auto 2rem;
-      font-size: 1.05rem;
-      line-height: 1.7;
-      color: #CBD9E8;
-      max-width: 640px;
+      margin: 0 auto 2.1rem;
+      font-size: 1.04rem;
+      line-height: 1.72;
+      color: rgba(241, 245, 249, 0.94);
+      max-width: 630px;
     }
 
     .hero-cta {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.85rem;
+      gap: 0.9rem;
       flex-wrap: wrap;
     }
 
     .hero-cta .btn {
-      padding: 0.82rem 1.4rem;
+      padding: 0.85rem 1.5rem;
       font-size: 0.95rem;
     }
 
-    /* Main Container */
+    /* Main Content Container */
     .main-wrap {
+      position: relative;
+      z-index: 1;
       max-width: 1160px;
       margin: 0 auto;
-      padding: 3rem 1.5rem 4rem;
+      padding: 1.65rem 1.25rem 3rem;
       display: grid;
-      gap: 2.25rem;
+      gap: 1.85rem;
     }
 
     .section-card {
-      background: var(--surface-white);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 2.25rem;
-      box-shadow: var(--shadow-sm);
-      scroll-margin-top: 86px;
+      background: var(--glass-surface);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 26px;
+      padding: 2rem 2.25rem;
+      box-shadow: var(--glass-shadow);
+      scroll-margin-top: 90px;
     }
 
     .section-head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.75rem 1.5rem;
       flex-wrap: wrap;
-      margin-bottom: 1.65rem;
+      margin-bottom: 1.5rem;
       padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border-subtle);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
     }
 
     .section-title {
       margin: 0;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--primary-navy);
+      font-size: 1.45rem;
+      font-weight: 750;
+      color: var(--text-primary);
       letter-spacing: -0.02em;
+      line-height: 1.25;
     }
 
     .section-subtitle {
       margin: 0;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: var(--text-muted);
+      line-height: 1.4;
+      text-align: right;
     }
 
     .about-text {
       margin: 0;
-      font-size: 1.02rem;
-      line-height: 1.75;
-      color: var(--text-primary);
+      width: 100%;
+      max-width: none;
+      font-size: 1rem;
+      line-height: 1.78;
+      color: var(--text-secondary);
       white-space: pre-line;
-      max-width: 82ch;
     }
 
-    /* Services Grid (Strictly No Prices) */
+    /* Services Grid */
     .services-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
-      gap: 1.25rem;
+      gap: 1.3rem;
     }
 
     .service-card {
-      background: var(--surface-white);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
+      background: var(--glass-card);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      border-radius: 22px;
       padding: 1.5rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 1.1rem;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      gap: 1.15rem;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.98),
+        0 12px 28px rgba(15, 41, 74, 0.07);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .service-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(32, 166, 161, 0.55);
-      box-shadow: var(--shadow-md);
+      transform: translateY(-4px);
+      box-shadow: var(--glass-shadow-hover);
     }
 
     .service-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      margin-bottom: 0.65rem;
+      margin-bottom: 0.85rem;
     }
 
     .service-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: var(--teal-soft);
-      color: var(--secondary-teal);
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(219, 234, 254, 0.95), rgba(204, 251, 241, 0.9));
+      border: 1.5px solid rgba(255, 255, 255, 0.98);
+      color: var(--cobalt-deep);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       flex-shrink: 0;
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        0 8px 16px rgba(37, 99, 235, 0.12);
     }
 
     .duration-pill {
@@ -350,44 +505,50 @@
       align-items: center;
       gap: 0.35rem;
       font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--primary-navy);
-      background: var(--navy-soft);
-      padding: 0.3rem 0.65rem;
+      font-weight: 650;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      padding: 0.34rem 0.78rem;
       border-radius: 999px;
+      box-shadow:
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.9),
+        0 4px 10px rgba(15, 41, 74, 0.05);
     }
 
     .service-card h3 {
       margin: 0 0 0.45rem;
       font-size: 1.08rem;
       font-weight: 700;
-      color: var(--primary-navy);
+      color: var(--text-primary);
     }
 
     .service-desc {
       margin: 0;
       font-size: 0.91rem;
-      color: var(--text-muted);
-      line-height: 1.6;
+      color: var(--text-secondary);
+      line-height: 1.62;
     }
 
     .service-action {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--secondary-teal);
+      gap: 0.42rem;
+      font-size: 0.88rem;
+      font-weight: 650;
+      color: var(--cobalt-deep);
       text-decoration: none;
-      padding-top: 0.65rem;
-      border-top: 1px solid var(--border-subtle);
+      padding-top: 0.8rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      transition: gap 0.16s ease, color 0.16s ease;
     }
 
     .service-action:hover {
-      color: var(--primary-navy);
+      color: var(--text-primary);
+      gap: 0.65rem;
     }
 
-    /* Contact Grid – Balanced 2x2 SaaS Layout */
+    /* Contact Grid */
     .contact-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -395,32 +556,41 @@
     }
 
     .contact-card {
-      background: var(--surface-white);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 1.4rem 1.5rem;
+      background: var(--glass-card);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      border-radius: 22px;
+      padding: 1.35rem 1.5rem;
       display: flex;
       align-items: center;
-      gap: 1.1rem;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      gap: 1.15rem;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.98),
+        0 12px 28px rgba(15, 41, 74, 0.07);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
 
     .contact-card:hover {
-      border-color: rgba(32, 166, 161, 0.5);
-      box-shadow: var(--shadow-sm);
+      transform: translateY(-2px);
+      box-shadow: var(--glass-shadow-hover);
     }
 
     .contact-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      background: var(--teal-soft);
-      color: var(--secondary-teal);
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(224, 231, 255, 0.95), rgba(204, 251, 241, 0.9));
+      border: 1.5px solid rgba(255, 255, 255, 0.98);
+      color: var(--cobalt-deep);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.2rem;
+      font-size: 1.18rem;
       flex-shrink: 0;
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        0 8px 16px rgba(37, 99, 235, 0.12);
     }
 
     .contact-body {
@@ -430,7 +600,7 @@
 
     .contact-label {
       display: block;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -441,8 +611,8 @@
     .contact-value {
       display: block;
       font-size: 1rem;
-      font-weight: 600;
-      color: var(--primary-navy);
+      font-weight: 650;
+      color: var(--text-primary);
       line-height: 1.45;
       overflow-wrap: anywhere;
     }
@@ -453,21 +623,30 @@
     }
 
     .contact-value a:hover {
-      color: var(--secondary-teal);
+      color: var(--cobalt-deep);
       text-decoration: underline;
     }
 
     /* Footer */
     .footer {
-      background: var(--primary-navy-deep);
-      color: #9FB6CD;
-      padding: 2.5rem 1.5rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      z-index: 1;
+      padding: 0 1.25rem 2rem;
     }
 
     .footer-inner {
       max-width: 1160px;
       margin: 0 auto;
+      padding: 1.75rem 2.25rem;
+      border-radius: 26px;
+      background: linear-gradient(135deg, rgba(11, 31, 61, 0.9), rgba(29, 78, 216, 0.84));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.45),
+        0 18px 40px rgba(15, 41, 74, 0.16);
+      color: #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -476,67 +655,160 @@
     }
 
     .footer-title {
-      color: #FFFFFF;
-      font-weight: 700;
-      font-size: 1.02rem;
+      color: #ffffff;
+      font-weight: 750;
+      font-size: 1.04rem;
       margin: 0 0 0.25rem;
     }
 
     .footer-note {
       margin: 0;
       font-size: 0.86rem;
-      color: #8BA5BF;
+      color: rgba(226, 232, 240, 0.85);
     }
 
     .footer-nav {
       display: flex;
       align-items: center;
-      gap: 1.5rem;
+      gap: 1.4rem;
       flex-wrap: wrap;
     }
 
     .footer-nav a {
-      color: #D2E1F0;
+      color: #ffffff;
       text-decoration: none;
       font-size: 0.88rem;
-      font-weight: 500;
+      font-weight: 550;
     }
 
     .footer-nav a:hover {
-      color: #FFFFFF;
+      text-decoration: underline;
+    }
+
+    /* Tablet & Mobile Responsiveness */
+    @media (max-width: 900px) {
+      .nav-links {
+        gap: 0.1rem;
+        padding: 0.2rem;
+      }
+
+      .nav-links a {
+        padding: 0.4rem 0.72rem;
+        font-size: 0.84rem;
+      }
     }
 
     @media (max-width: 768px) {
       .contact-grid {
         grid-template-columns: 1fr;
       }
+
+      .hero-glass-panel {
+        padding: 3.25rem 1.45rem 2.75rem;
+        border-radius: 24px;
+      }
+
+      .orb-3d-ring {
+        display: none;
+      }
     }
 
-    @media (max-width: 680px) {
+    @media (max-width: 720px) {
+      .navbar {
+        top: 0.5rem;
+        padding: 0 0.85rem;
+      }
+
       .navbar-inner {
-        padding: 0.75rem 1rem;
+        padding: 0.6rem 0.95rem;
+        border-radius: 22px;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
       }
 
       .nav-links {
         display: none;
+        position: absolute;
+        top: calc(100% + 0.55rem);
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.3rem;
+        padding: 0.75rem;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(24px) saturate(185%);
+        -webkit-backdrop-filter: blur(24px) saturate(185%);
+        border: 1.5px solid rgba(255, 255, 255, 0.98);
+        box-shadow:
+          inset 0 2px 3px rgba(255, 255, 255, 1),
+          0 20px 42px rgba(15, 41, 74, 0.16);
+      }
+
+      .nav-links.open {
+        display: flex;
+      }
+
+      .nav-links a {
+        border-radius: 14px;
+        padding: 0.7rem 0.95rem;
+      }
+
+      .nav-actions .btn {
+        padding: 0.58rem 0.88rem;
+        font-size: 0.82rem;
+        min-height: 38px;
       }
 
       .hero {
-        padding: 3.25rem 1rem 2.75rem;
+        padding: 1rem 0.85rem 0.5rem;
       }
 
       .main-wrap {
-        padding: 2rem 1rem 3rem;
+        padding: 1.35rem 0.85rem 2.25rem;
+        gap: 1.3rem;
       }
 
       .section-card {
-        padding: 1.4rem;
+        padding: 1.35rem;
+        border-radius: 20px;
+      }
+
+      .section-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+
+      .section-subtitle {
+        text-align: left;
+      }
+
+      .service-card,
+      .contact-card {
+        border-radius: 18px;
+      }
+
+      .footer {
+        padding: 0 0.85rem 1.4rem;
+      }
+
+      .footer-inner {
+        padding: 1.35rem;
+        border-radius: 20px;
       }
     }
   </style>
 </head>
 
 <body>
+  <div class="glass-orb orb-ambient-a" aria-hidden="true"></div>
+  <div class="glass-orb orb-ambient-b" aria-hidden="true"></div>
+  <div class="glass-orb orb-3d-ring" aria-hidden="true"></div>
+
   <header class="navbar">
     <div class="navbar-inner">
       <a href="#" class="brand">
@@ -544,41 +816,47 @@
         <span id="clinicName">EyeCare Optical</span>
       </a>
 
-      <nav class="nav-links" aria-label="Main navigation">
+      <nav id="landingNavLinks" class="nav-links" aria-label="Main navigation">
         <a href="#about">About</a>
         <a href="#services">Services</a>
         <a href="#contact">Contact Us</a>
       </nav>
 
-      <div class="nav-actions">
+      <div id="landingNavActions" class="nav-actions">
         <a href="/login.html" class="btn btn-secondary">Login</a>
         <a href="/register.html" class="btn btn-primary">Book Appointment</a>
+        <button type="button" id="landingMenuBtn" class="mobile-menu-btn" aria-label="Toggle navigation menu"
+          aria-expanded="false" aria-controls="landingNavLinks">
+          <i class="bi bi-list"></i>
+        </button>
       </div>
     </div>
   </header>
 
   <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-pill">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span id="hoursText">Monday – Saturday · 08:00 AM – 05:00 PM</span>
-      </div>
+    <div class="hero-glass-panel">
+      <div class="hero-inner">
+        <div class="hero-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="hoursText">Monday – Saturday · 08:00 AM – 05:00 PM</span>
+        </div>
 
-      <h1 id="heroTitle" class="hero-title">EyeCare Optical</h1>
-      <p id="heroDesc" class="hero-desc">
-        Modern optical appointment scheduling, vision checks, prescription records, and eyewear ordering built for
-        clarity, accuracy, and everyday convenience.
-      </p>
+        <h1 id="heroTitle" class="hero-title">EyeCare Optical</h1>
+        <p id="heroDesc" class="hero-desc">
+          Modern optical appointment scheduling, vision checks, prescription records, and eyewear ordering built for
+          clarity, accuracy, and everyday convenience.
+        </p>
 
-      <div class="hero-cta">
-        <a href="/register.html" class="btn btn-primary">
-          <i class="bi bi-calendar2-check"></i>
-          <span>Book Appointment</span>
-        </a>
-        <a href="/login.html" class="btn btn-hero-ghost">
-          <i class="bi bi-box-arrow-in-right"></i>
-          <span>Patient Portal</span>
-        </a>
+        <div class="hero-cta">
+          <a href="/register.html" class="btn btn-primary">
+            <i class="bi bi-calendar2-check"></i>
+            <span>Book Appointment</span>
+          </a>
+          <a href="/login.html" class="btn btn-hero-glass">
+            <i class="bi bi-box-arrow-in-right"></i>
+            <span>Customer Portal</span>
+          </a>
+        </div>
       </div>
     </div>
   </section>
@@ -587,7 +865,7 @@
     <section id="about" class="section-card">
       <div class="section-head">
         <h2 class="section-title">About Us</h2>
-        <p class="section-subtitle">Patient-first optical scheduling and record management</p>
+        <p class="section-subtitle">Customer-first optical scheduling and record management</p>
       </div>
       <p id="aboutText" class="about-text">
         EyeCare delivers organized appointment booking, routine vision checks, accurate optical prescription management,
@@ -680,7 +958,7 @@
     <div class="footer-inner">
       <div>
         <p id="footerClinicName" class="footer-title">EyeCare Optical</p>
-        <p class="footer-note">Optical Appointment &amp; Patient Management System · &copy; 2026 EyeCare</p>
+        <p class="footer-note">Optical Appointment &amp; Customer Management System · &copy; 2026 EyeCare</p>
       </div>
       <div class="footer-nav">
         <a href="#about">About</a>
@@ -727,7 +1005,7 @@
         const closeTime = formatTime12h(c.close_time || '17:00');
         const scheduleLabel = `${openDays}${openTime && closeTime ? ` · ${openTime} – ${closeTime}` : ''}`;
 
-        document.title = `${clinicName} – Optical & Patient Management`;
+        document.title = `${clinicName} – Optical & Customer Management`;
         document.getElementById('clinicName').textContent = clinicName;
         document.getElementById('heroTitle').textContent = clinicName;
         document.getElementById('footerClinicName').textContent = clinicName;
@@ -792,6 +1070,28 @@
     }
 
     loadClinicInfo();
+
+    const landingMenuBtn = document.getElementById('landingMenuBtn');
+    const landingNavLinks = document.getElementById('landingNavLinks');
+    if (landingMenuBtn && landingNavLinks) {
+      landingMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = landingNavLinks.classList.toggle('open');
+        landingMenuBtn.setAttribute('aria-expanded', String(isOpen));
+      });
+      landingNavLinks.querySelectorAll('a').forEach((a) => {
+        a.addEventListener('click', () => {
+          landingNavLinks.classList.remove('open');
+          landingMenuBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!landingNavLinks.contains(e.target) && !landingMenuBtn.contains(e.target)) {
+          landingNavLinks.classList.remove('open');
+          landingMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
   </script>
 </body>
 

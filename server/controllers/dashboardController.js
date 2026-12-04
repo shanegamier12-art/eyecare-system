@@ -4,10 +4,12 @@
  * low stock alerts, customer registrations, and Customer summary stats.
  */
 const db = require('../config/db');
+const { autoMarkPastDueNoShow } = require('./appointmentController');
 
 // Admin Dashboard live statistics & chart data
 exports.getAdminDashboardStats = async (req, res) => {
   try {
+    await autoMarkPastDueNoShow();
     // 1. Total counts
     const countsPromise = db.query(`
       SELECT
@@ -128,6 +130,7 @@ exports.getAdminDashboardStats = async (req, res) => {
 // Customer portal overview stats
 exports.getCustomerDashboardStats = async (req, res) => {
   try {
+    await autoMarkPastDueNoShow();
     const customerId = req.session.user.customer_id;
     if (!customerId) {
       return res.status(400).json({ success: false, message: 'Customer account required.' });
