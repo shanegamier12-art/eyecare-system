@@ -1,0 +1,37 @@
+{
+  "name": "eyecare-system",
+  "version": "1.0.0",
+  "description": "EyeCare - Optical Appointment and Patient Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:migrate": "node database/migrate.js",
+    "db:seed": "node database/seed.js"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^10.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "express-validator": "^7.2.1",
+    "helmet": "^8.0.0",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.13.3"
+  },
+  "keywords": [
+    "optical",
+    "appointment",
+    "patient-management",
+    "neon-postgresql",
+    "express"
+  ],
+  "author": "EyeCare Team",
+  "license": "ISC"
+}

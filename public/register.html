@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Registration – EyeCare Optical</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      background: var(--bg-main);
+    }
+    .register-card {
+      width: 100%;
+      max-width: 680px;
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 2rem;
+      box-shadow: 0 4px 12px rgba(18, 59, 98, 0.05);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 640px) {
+      .form-row, .form-row-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="auth-page">
+
+  <div class="register-card">
+    <div style="text-align: center; margin-bottom: 1.75rem;">
+      <a href="/" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+        <i class="bi bi-eye-fill" style="font-size: 2rem; color: var(--secondary-teal);"></i>
+        <span style="font-size: 1.4rem; font-weight: 700; color: var(--primary-navy);">EyeCare</span>
+      </a>
+      <h3 style="margin-top: 1rem; font-size: 1.25rem;">Patient Account Registration</h3>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Create an account to schedule optical appointments & manage prescriptions</p>
+    </div>
+
+    <form id="registerForm">
+      <h5 style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem; margin-bottom: 1rem; font-size: 0.95rem;">
+        Account Credentials
+      </h5>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="regEmail">Email Address *</label>
+          <input type="email" id="regEmail" class="form-control" required placeholder="patient@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regPassword">Password *</label>
+          <input type="password" id="regPassword" class="form-control" required minlength="6" placeholder="At least 6 characters">
+        </div>
+      </div>
+
+      <h5 style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem; margin: 1.25rem 0 1rem 0; font-size: 0.95rem;">
+        Personal Details
+      </h5>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label" for="regFirstName">First Name *</label>
+          <input type="text" id="regFirstName" class="form-control" required placeholder="First name">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regMiddleName">Middle Name</label>
+          <input type="text" id="regMiddleName" class="form-control" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regLastName">Last Name *</label>
+          <input type="text" id="regLastName" class="form-control" required placeholder="Last name">
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label" for="regContact">Contact Number *</label>
+          <input type="tel" id="regContact" class="form-control" required placeholder="0917XXXXXXX">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regDob">Date of Birth *</label>
+          <input type="date" id="regDob" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regGender">Gender *</label>
+          <select id="regGender" class="form-select" required>
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </div>
+      </div>
+
+      <h5 style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.4rem; margin: 1.25rem 0 1rem 0; font-size: 0.95rem;">
+        Address Information
+      </h5>
+      <div class="form-group">
+        <label class="form-label" for="regAddress">Address Line *</label>
+        <input type="text" id="regAddress" class="form-control" required placeholder="House / Unit / Street name">
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label" for="regCity">City / Municipality *</label>
+          <input type="text" id="regCity" class="form-control" required placeholder="City">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regProvince">Province *</label>
+          <input type="text" id="regProvince" class="form-control" required placeholder="Province">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regPostal">Postal Code</label>
+          <input type="text" id="regPostal" class="form-control" placeholder="1000">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 1.25rem;" id="regBtn">
+        <i class="bi bi-person-check"></i> Complete Registration
+      </button>
+    </form>
+
+    <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+      Already have an account? <a href="/login.html" style="font-weight: 600;">Sign In</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('regBtn');
+      btn.disabled = true;
+      btn.innerHTML = 'Registering...';
+
+      const payload = {
+        email: document.getElementById('regEmail').value.trim(),
+        password: document.getElementById('regPassword').value,
+        first_name: document.getElementById('regFirstName').value.trim(),
+        middle_name: document.getElementById('regMiddleName').value.trim(),
+        last_name: document.getElementById('regLastName').value.trim(),
+        contact_number: document.getElementById('regContact').value.trim(),
+        date_of_birth: document.getElementById('regDob').value,
+        gender: document.getElementById('regGender').value,
+        address_line: document.getElementById('regAddress').value.trim(),
+        city: document.getElementById('regCity').value.trim(),
+        province: document.getElementById('regProvince').value.trim(),
+        postal_code: document.getElementById('regPostal').value.trim()
+      };
+
+      try {
+        const res = await API.post('/api/auth/register', payload);
+        if (res.success) {
+          await Swal.fire({
+            icon: 'success',
+            title: 'Welcome to EyeCare!',
+            text: 'Your patient account has been created. Redirecting to your dashboard...',
+            timer: 2000,
+            showConfirmButton: false
+          });
+          window.location.href = '/portal/dashboard.html';
+        }
+      } catch (err) {
+        Alert.error(err.message, 'Registration Failed');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-person-check"></i> Complete Registration';
+      }
+    });
+  </script>
+</body>
+</html>

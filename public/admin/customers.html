@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Directory – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printablePatientSummary, #printablePatientSummary * { visibility: visible; }
+      #printablePatientSummary {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 1.2cm;
+        background: #fff;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link active"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products & Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders & Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">Patient & Customer Management</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openNewCustomerModal()">
+            <i class="bi bi-person-plus"></i> New Patient Profile
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Search bar -->
+        <div class="card" style="padding: 1rem;">
+          <div style="display: flex; gap: 0.75rem;">
+            <input type="text" id="custSearchInput" class="form-control" placeholder="Search by name, customer code, email, or contact number..." onkeyup="if(event.key==='Enter') loadCustomers()">
+            <button class="btn btn-secondary" onclick="loadCustomers()"><i class="bi bi-search"></i> Search</button>
+          </div>
+        </div>
+
+        <!-- Customer table -->
+        <div class="card">
+          <div class="card-header">
+            <h4>Registered Patient Profiles</h4>
+            <span class="text-muted small" id="custCountLabel">0 records</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Patient Name</th>
+                  <th>Contact & Email</th>
+                  <th>Birthdate & Gender</th>
+                  <th>Location</th>
+                  <th>History</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customersTableBody">
+                <tr><td colspan="7" class="text-center text-muted">Loading customer records...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Customer Detail & History Modal -->
+  <div class="modal-backdrop" id="customerHistoryModal">
+    <div class="modal-dialog" style="max-width: 860px;">
+      <div class="modal-header no-print">
+        <h4>Unified Patient Record &amp; Clinical Summary</h4>
+        <div style="display:flex;gap:0.45rem;align-items:center;">
+          <button type="button" class="btn btn-sm btn-secondary" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print / Save PDF
+          </button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="downloadCurrentSummary()">
+            <i class="bi bi-download"></i> Download Summary
+          </button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="closeModal('customerHistoryModal')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="customerHistoryContent">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Customer Modal -->
+  <div class="modal-backdrop" id="newCustomerModal">
+    <div class="modal-dialog" style="max-width: 600px;">
+      <div class="modal-header">
+        <h4>Register New Customer Profile</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('newCustomerModal')">&times;</button>
+      </div>
+      <form id="newCustomerForm">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Email Address *</label>
+              <input type="email" id="newCustEmail" class="form-control" required placeholder="patient@example.com">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Number *</label>
+              <input type="tel" id="newCustPhone" class="form-control" required placeholder="0917XXXXXXX">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">First Name *</label>
+              <input type="text" id="newCustFirst" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Middle Name</label>
+              <input type="text" id="newCustMiddle" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name *</label>
+              <input type="text" id="newCustLast" class="form-control" required>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Birth Date *</label>
+              <input type="date" id="newCustDob" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Gender *</label>
+              <select id="newCustGender" class="form-select" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Address Line *</label>
+            <input type="text" id="newCustAddress" class="form-control" required placeholder="Street / Barangay">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">City *</label>
+              <input type="text" id="newCustCity" class="form-control" required placeholder="City">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Province *</label>
+              <input type="text" id="newCustProvince" class="form-control" required placeholder="Province">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Postal Code</label>
+              <input type="text" id="newCustPostal" class="form-control" placeholder="1000">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('newCustomerModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let currentCustomerBundle = null;
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    function downloadCurrentSummary() {
+      if (!currentCustomerBundle) return;
+      PatientSummary.downloadHtml(currentCustomerBundle);
+    }
+
+    async function loadCustomers() {
+      const search = document.getElementById('custSearchInput').value;
+      try {
+        const res = await API.get('/api/customers', { search, limit: 50 });
+        document.getElementById('custCountLabel').textContent = `${res.meta.total} registered patients`;
+
+        const tbody = document.getElementById('customersTableBody');
+        if (res.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No patients found.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = res.data.map(c => `
+          <tr>
+            <td><strong>${Format.escapeHtml(c.customer_code)}</strong></td>
+            <td><strong>${Format.escapeHtml(c.first_name)} ${Format.escapeHtml(c.last_name)}</strong></td>
+            <td>
+              <small>${Format.escapeHtml(c.contact_number)}</small><br>
+              <small class="text-muted">${Format.escapeHtml(c.email)}</small>
+            </td>
+            <td><small>${Format.date(c.date_of_birth)} (${c.gender})</small></td>
+            <td><small>${Format.escapeHtml(c.city)}, ${Format.escapeHtml(c.province)}</small></td>
+            <td>
+              <span class="badge badge-secondary">${c.appointment_count} Appts</span>
+              <span class="badge badge-primary">${c.order_count} Orders</span>
+            </td>
+            <td>
+              <button class="btn btn-sm btn-outline" onclick="viewCustomerHistory(${c.id})">
+                <i class="bi bi-clock-history"></i> History
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load customers:', err);
+      }
+    }
+
+    async function viewCustomerHistory(id) {
+      try {
+        const res = await API.get(`/api/customers/${id}`);
+        currentCustomerBundle = res.data;
+        const content = document.getElementById('customerHistoryContent');
+        content.innerHTML = PatientSummary.renderHtml(currentCustomerBundle);
+        openModal('customerHistoryModal');
+      } catch (err) {
+        Alert.error('Could not fetch customer history.');
+      }
+    }
+
+    function openNewCustomerModal() {
+      openModal('newCustomerModal');
+    }
+
+    document.getElementById('newCustomerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        email: document.getElementById('newCustEmail').value.trim(),
+        contact_number: document.getElementById('newCustPhone').value.trim(),
+        first_name: document.getElementById('newCustFirst').value.trim(),
+        middle_name: document.getElementById('newCustMiddle').value.trim(),
+        last_name: document.getElementById('newCustLast').value.trim(),
+        date_of_birth: document.getElementById('newCustDob').value,
+        gender: document.getElementById('newCustGender').value,
+        address_line: document.getElementById('newCustAddress').value.trim(),
+        city: document.getElementById('newCustCity').value.trim(),
+        province: document.getElementById('newCustProvince').value.trim(),
+        postal_code: document.getElementById('newCustPostal').value.trim()
+      };
+
+      try {
+        const res = await API.post('/api/customers', payload);
+        if (res.success) {
+          Alert.success('Customer registered successfully.');
+          closeModal('newCustomerModal');
+          loadCustomers();
+        }
+      } catch (err) {
+        Alert.error(err.message, 'Registration Failed');
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) loadCustomers();
+    });
+  </script>
+</body>
+</html>

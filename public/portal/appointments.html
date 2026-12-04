@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Appointments – EyeCare Patient Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar" style="background-color: #0e2f50;">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>Patient Portal</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/portal/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Overview</span></a></li>
+        <li class="nav-item"><a href="/portal/appointments.html" class="nav-link active"><i class="bi bi-calendar2-plus"></i><span>My Appointments</span></a></li>
+        <li class="nav-item"><a href="/portal/records.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions & Exams</span></a></li>
+        <li class="nav-item"><a href="/portal/products.html" class="nav-link"><i class="bi bi-shop"></i><span>Products / Shop</span></a></li>
+        <li class="nav-item"><a href="/portal/orders.html" class="nav-link"><i class="bi bi-bag-check"></i><span>My Optical Orders</span></a></li>
+        <li class="nav-item"><a href="/portal/profile.html" class="nav-link"><i class="bi bi-person-circle"></i><span>Profile &amp; Settings</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <div>Welcome, <span class="user-display-name">Patient</span></div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">My Optical Appointments</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openBookModal()">
+            <i class="bi bi-calendar-plus"></i> Book New Session
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Daily Capacity Notice -->
+        <div class="card" style="background: #ebf8fa; border-color: #b2e5e7; padding: 0.75rem 1.25rem;">
+          <small class="text-primary">
+            <i class="bi bi-info-circle-fill"></i> Appointments are subject to our 10-patient daily capacity limit. You can reschedule or cancel eligible pending and approved visits anytime.
+          </small>
+        </div>
+
+        <!-- Appointments List -->
+        <div class="card">
+          <div class="card-header">
+            <h4>My Appointment History</h4>
+            <span class="text-muted small" id="myApptCount">0 appointments</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Appointment Code</th>
+                  <th>Date & Time</th>
+                  <th>Optical Services</th>
+                  <th>Status</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="myApptBody">
+                <tr><td colspan="6" class="text-center text-muted">Loading appointments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Book Appointment Modal -->
+  <div class="modal-backdrop" id="bookModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h4>Book Optical Appointment</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('bookModal')">&times;</button>
+      </div>
+      <form id="bookForm">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Appointment Date *</label>
+              <input type="date" id="bookDateInput" class="form-control" required onchange="checkCapacity(this.value)">
+              <small id="capacityFeedback" class="text-muted"></small>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Preferred Time *</label>
+              <input type="time" id="bookTimeInput" class="form-control" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Select Optical Services *</label>
+            <div id="servicesCheckboxList" style="max-height: 160px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.5rem;">
+              <!-- Dynamic checkboxes -->
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Notes / Preferences for Optometrist</label>
+            <textarea id="bookNotes" class="form-control" rows="2" placeholder="e.g. Eyeglass lens replacement, eyesight blurry during computer work"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('bookModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="bookSubmitBtn">Confirm Appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reschedule Modal -->
+  <div class="modal-backdrop" id="rescheduleModal">
+    <div class="modal-dialog" style="max-width: 480px;">
+      <div class="modal-header">
+        <h4>Request Appointment Reschedule</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('rescheduleModal')">&times;</button>
+      </div>
+      <form id="rescheduleForm">
+        <input type="hidden" id="rescheduleApptId">
+        <div class="modal-body">
+          <p class="small text-muted">Submit your requested new date and time for clinic approval.</p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">New Date *</label>
+              <input type="date" id="reschedDate" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">New Time *</label>
+              <input type="time" id="reschedTime" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reason for Rescheduling *</label>
+            <textarea id="reschedReason" class="form-control" rows="2" required placeholder="e.g. Work schedule conflict"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('rescheduleModal')">Cancel</button>
+          <button type="submit" class="btn btn-secondary">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let myAppointments = [];
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    async function checkCapacity(date) {
+      if (!date) return;
+      try {
+        const res = await API.get('/api/appointments/check-capacity', { date });
+        const feedback = document.getElementById('capacityFeedback');
+        const submitBtn = document.getElementById('bookSubmitBtn');
+        if (res.is_full) {
+          feedback.innerHTML = '<span class="text-danger font-weight-bold">Fully booked for this day. Please select another date.</span>';
+          submitBtn.disabled = true;
+        } else {
+          feedback.innerHTML = `<span class="text-success">${res.remaining_slots} of ${res.max_capacity || 10} slots available on this date.</span>`;
+          submitBtn.disabled = false;
+        }
+      } catch (e) {}
+    }
+
+    async function loadMyAppointments() {
+      try {
+        const res = await API.get('/api/appointments');
+        myAppointments = res.data;
+        document.getElementById('myApptCount').textContent = `${res.meta.total} appointments`;
+
+        const tbody = document.getElementById('myApptBody');
+        if (myAppointments.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted p-4">You have no booked appointments. Click "Book New Session" to schedule one.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = myAppointments.map(a => {
+          const isEligibleToChange = ['Pending', 'Approved'].includes(a.status);
+          return `
+            <tr>
+              <td>
+                <strong>${Format.escapeHtml(a.appointment_code)}</strong>
+                ${a.reschedule_requested_date ? '<br><span class="badge badge-warning">Reschedule Requested</span>' : ''}
+              </td>
+              <td>
+                <strong>${Format.date(a.appointment_date)}</strong><br>
+                <small class="text-muted">${Format.time(a.appointment_time)}</small>
+              </td>
+              <td><small>${a.services.map(s => s.service_name).join(', ') || 'N/A'}</small></td>
+              <td>${Format.statusBadge(a.status)}</td>
+              <td><small class="text-muted">${Format.escapeHtml(a.notes || '—')}</small></td>
+              <td>
+                ${isEligibleToChange ? `
+                  <button class="btn btn-sm btn-outline" onclick="openRescheduleModal(${a.id})">Reschedule</button>
+                  <button class="btn btn-sm btn-outline text-danger" onclick="cancelMyAppointment(${a.id})">Cancel</button>
+                ` : '<small class="text-muted">None</small>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Failed to load appointments:', err);
+      }
+    }
+
+    async function openBookModal() {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const defDate = tomorrow.toISOString().slice(0, 10);
+      document.getElementById('bookDateInput').value = defDate;
+      document.getElementById('bookTimeInput').value = '10:00';
+      checkCapacity(defDate);
+
+      // Load active services
+      const srvList = document.getElementById('servicesCheckboxList');
+      try {
+        const res = await API.get('/api/services');
+        srvList.innerHTML = res.data.map(s => `
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer;">
+              <input type="checkbox" name="serviceCb" value="${s.id}">
+              ${Format.escapeHtml(s.name)} (${s.duration_minutes}m)
+            </label>
+            <span class="badge badge-secondary">${Format.currency(s.price)}</span>
+          </div>
+        `).join('');
+      } catch (e) {}
+
+      openModal('bookModal');
+    }
+
+    document.getElementById('bookForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const selectedServices = Array.from(document.querySelectorAll('input[name="serviceCb"]:checked')).map(cb => parseInt(cb.value, 10));
+
+      if (selectedServices.length === 0) {
+        Alert.error('Please choose at least one optical service.');
+        return;
+      }
+
+      const payload = {
+        appointment_date: document.getElementById('bookDateInput').value,
+        appointment_time: document.getElementById('bookTimeInput').value,
+        service_ids: selectedServices,
+        notes: document.getElementById('bookNotes').value.trim()
+      };
+
+      try {
+        const res = await API.post('/api/appointments', payload);
+        if (res.success) {
+          Alert.success(`Appointment ${res.data.appointment_code} booked successfully.`);
+          closeModal('bookModal');
+          loadMyAppointments();
+        }
+      } catch (err) {
+        Alert.error(err.message, 'Booking Failed');
+      }
+    });
+
+    function openRescheduleModal(id) {
+      document.getElementById('rescheduleApptId').value = id;
+      openModal('rescheduleModal');
+    }
+
+    document.getElementById('rescheduleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('rescheduleApptId').value;
+      const payload = {
+        requested_date: document.getElementById('reschedDate').value,
+        requested_time: document.getElementById('reschedTime').value,
+        reason: document.getElementById('reschedReason').value.trim()
+      };
+
+      try {
+        const res = await API.post(`/api/appointments/${id}/reschedule`, payload);
+        Alert.success(res.message);
+        closeModal('rescheduleModal');
+        loadMyAppointments();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    });
+
+    async function cancelMyAppointment(id) {
+      const confirm = await Alert.confirm('Are you sure you want to cancel this appointment?', 'Cancel Appointment', 'Yes, Cancel');
+      if (confirm.isConfirmed) {
+        try {
+          await API.post(`/api/appointments/${id}/cancel`, { cancellation_reason: 'Cancelled by patient' });
+          Alert.success('Appointment cancelled.');
+          loadMyAppointments();
+        } catch (err) {
+          Alert.error(err.message);
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('CUSTOMER');
+      if (user) loadMyAppointments();
+    });
+  </script>
+</body>
+</html>

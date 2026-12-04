@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Optical Services – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link active"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products & Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders & Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">Optical Services Catalog</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openNewServiceModal()">
+            <i class="bi bi-plus-lg"></i> Add Service
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Services Grid Cards -->
+        <div class="card">
+          <div class="card-header">
+            <h4>Clinic Services Management</h4>
+            <span class="text-muted small">Configure pricing, duration and visibility</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Service Name</th>
+                  <th>Description</th>
+                  <th>Duration</th>
+                  <th>Standard Price</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="servicesTableBody">
+                <tr><td colspan="6" class="text-center text-muted">Loading optical services...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Service Modal (Create/Edit) -->
+  <div class="modal-backdrop" id="serviceModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h4 id="serviceModalTitle">New Optical Service</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('serviceModal')">&times;</button>
+      </div>
+      <form id="serviceForm">
+        <input type="hidden" id="serviceId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Service Name *</label>
+            <input type="text" id="serviceNameInput" class="form-control" required placeholder="e.g. Blue Light Screen Test">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea id="serviceDescInput" class="form-control" rows="2" placeholder="Brief service description for patients"></textarea>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Duration (Minutes) *</label>
+              <input type="number" id="serviceDurationInput" class="form-control" required min="5" step="5" value="30">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Price (₱) *</label>
+              <input type="number" id="servicePriceInput" class="form-control" required min="0" step="10" value="0.00">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('serviceModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveServiceBtn">Save Service</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let servicesCache = [];
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    async function loadServices() {
+      try {
+        const res = await API.get('/api/services');
+        servicesCache = res.data;
+
+        const tbody = document.getElementById('servicesTableBody');
+        tbody.innerHTML = servicesCache.map(s => `
+          <tr>
+            <td><strong>${Format.escapeHtml(s.name)}</strong></td>
+            <td><small class="text-muted">${Format.escapeHtml(s.description || '—')}</small></td>
+            <td><strong>${s.duration_minutes} mins</strong></td>
+            <td><strong class="text-primary">${Format.currency(s.price)}</strong></td>
+            <td>
+              <span class="badge ${s.is_active ? 'badge-success' : 'badge-secondary'}">
+                ${s.is_active ? 'Active' : 'Inactive'}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-sm btn-outline" onclick="openEditServiceModal(${s.id})">
+                <i class="bi bi-pencil"></i> Edit
+              </button>
+              <button class="btn btn-sm ${s.is_active ? 'btn-outline' : 'btn-secondary'}" onclick="toggleService(${s.id})">
+                ${s.is_active ? 'Deactivate' : 'Activate'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load services:', err);
+      }
+    }
+
+    function openNewServiceModal() {
+      document.getElementById('serviceId').value = '';
+      document.getElementById('serviceModalTitle').textContent = 'New Optical Service';
+      document.getElementById('serviceNameInput').value = '';
+      document.getElementById('serviceDescInput').value = '';
+      document.getElementById('serviceDurationInput').value = 30;
+      document.getElementById('servicePriceInput').value = '300.00';
+      openModal('serviceModal');
+    }
+
+    function openEditServiceModal(id) {
+      const s = servicesCache.find(x => x.id === id);
+      if (!s) return;
+
+      document.getElementById('serviceId').value = s.id;
+      document.getElementById('serviceModalTitle').textContent = 'Edit Optical Service';
+      document.getElementById('serviceNameInput').value = s.name;
+      document.getElementById('serviceDescInput').value = s.description || '';
+      document.getElementById('serviceDurationInput').value = s.duration_minutes;
+      document.getElementById('servicePriceInput').value = parseFloat(s.price).toFixed(2);
+      openModal('serviceModal');
+    }
+
+    document.getElementById('serviceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('serviceId').value;
+      const payload = {
+        name: document.getElementById('serviceNameInput').value.trim(),
+        description: document.getElementById('serviceDescInput').value.trim(),
+        duration_minutes: document.getElementById('serviceDurationInput').value,
+        price: document.getElementById('servicePriceInput').value
+      };
+
+      try {
+        if (id) {
+          await API.put(`/api/services/${id}`, payload);
+          Alert.success('Service updated.');
+        } else {
+          await API.post('/api/services', payload);
+          Alert.success('Service created.');
+        }
+        closeModal('serviceModal');
+        loadServices();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    });
+
+    async function toggleService(id) {
+      try {
+        await API.patch(`/api/services/${id}/toggle`);
+        loadServices();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) loadServices();
+    });
+  </script>
+</body>
+</html>

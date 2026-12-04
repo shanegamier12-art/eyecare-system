@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinic Settings &amp; Security – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 640px) {
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .inline-alert {
+      display: none;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .inline-alert.show {
+      display: flex;
+    }
+    .inline-alert-success {
+      background-color: #f0fff4;
+      color: #276749;
+      border: 1px solid #c6f6d5;
+    }
+    .inline-alert-error {
+      background-color: #fff5f5;
+      color: #c53030;
+      border: 1px solid #fed7d7;
+    }
+    .card-subtitle {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-color);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products &amp; Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders &amp; Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link active"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="app-main">
+      <!-- Topbar -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">Clinic Settings &amp; Security</h2>
+        </div>
+        <div class="topbar-right">
+          <div class="notif-wrapper">
+            <button class="notif-btn" id="notifDropdownBtn" onclick="document.getElementById('notifDropdown').classList.toggle('show')">
+              <i class="bi bi-bell"></i>
+              <span class="notif-badge d-none" id="notifBadge">0</span>
+            </button>
+            <div class="notif-dropdown" id="notifDropdown">
+              <div class="notif-header">
+                <span>Notifications</span>
+                <button class="btn btn-sm btn-outline" onclick="markAllNotificationsRead()" style="font-size: 0.7rem;">Mark Read</button>
+              </div>
+              <div class="notif-list" id="notifList">
+                <div class="p-3 text-center text-muted small">Loading...</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span class="badge badge-primary user-display-role">ADMIN</span>
+            <span class="user-display-email" style="font-size: 0.85rem; font-weight: 500;"></span>
+            <button class="btn btn-sm btn-outline" onclick="handleLogout()">
+              <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="page-content">
+        <div class="settings-grid">
+          <!-- Card 1: Clinic & Landing Page Information -->
+          <section class="card" style="margin-bottom: 0;">
+            <div class="card-header" style="align-items: flex-start;">
+              <div>
+                <h4><i class="bi bi-building-gear" style="color: var(--secondary-teal); margin-right: 0.4rem;"></i>Clinic &amp; Landing Page Information</h4>
+                <div class="card-subtitle">Manage your public SaaS landing page details, clinic address, and operating schedule.</div>
+              </div>
+              <a href="/index.html" target="_blank" class="btn btn-sm btn-outline">
+                <i class="bi bi-box-arrow-up-right"></i> View Public Site
+              </a>
+            </div>
+
+            <div id="clinicAlert" class="inline-alert" role="alert"></div>
+
+            <form id="clinicSettingsForm">
+              <div class="form-group">
+                <label class="form-label" for="clinic_name">Clinic Name *</label>
+                <input type="text" id="clinic_name" name="clinic_name" class="form-control" required placeholder="e.g. EyeCare Optical Clinic">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="hero_description">Hero Description *</label>
+                <textarea id="hero_description" name="hero_description" class="form-control" rows="2" required placeholder="Short tagline or value proposition shown in the hero banner"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="about_text">About Us Description</label>
+                <textarea id="about_text" name="about_text" class="form-control" rows="4" placeholder="Tell patients about your optometry team, eyewear selection, and quality of care"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="location">Clinic Location / Address</label>
+                <input type="text" id="location" name="location" class="form-control" placeholder="e.g. 2/F Vision Plaza, Taft Ave, Manila">
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="contact_number">Contact Number</label>
+                  <input type="text" id="contact_number" name="contact_number" class="form-control" placeholder="e.g. +63 917 123 4567">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="contact_email">Contact Email</label>
+                  <input type="email" id="contact_email" name="contact_email" class="form-control" placeholder="e.g. care@eyecare.ph">
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="open_days">Operating Days</label>
+                  <input type="text" id="open_days" name="open_days" class="form-control" placeholder="e.g. Monday – Saturday">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="max_daily_appointments">Max Daily Appointments *</label>
+                  <input type="number" id="max_daily_appointments" name="max_daily_appointments" class="form-control" min="1" max="200" required value="10">
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="open_time">Opening Time</label>
+                  <input type="time" id="open_time" name="open_time" class="form-control">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="close_time">Closing Time</label>
+                  <input type="time" id="close_time" name="close_time" class="form-control">
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-outline" id="reloadClinicBtn">
+                  <i class="bi bi-arrow-clockwise"></i> Reload
+                </button>
+                <button type="submit" class="btn btn-secondary" id="saveClinicBtn">
+                  <i class="bi bi-check2-circle"></i> Save Clinic Info
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Card 2: Change Admin Password -->
+          <section class="card" style="margin-bottom: 0;">
+            <div class="card-header" style="align-items: flex-start;">
+              <div>
+                <h4><i class="bi bi-shield-lock" style="color: var(--primary-navy); margin-right: 0.4rem;"></i>Change Admin Password</h4>
+                <div class="card-subtitle">Update your administrator login password. Minimum 8 characters required.</div>
+              </div>
+            </div>
+
+            <div id="passwordAlert" class="inline-alert" role="alert"></div>
+
+            <form id="changePasswordForm">
+              <div class="form-group">
+                <label class="form-label" for="currentPassword">Current Password *</label>
+                <input type="password" id="currentPassword" name="currentPassword" class="form-control" required minlength="8" autocomplete="current-password" placeholder="Enter current password">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="newPassword">New Password *</label>
+                <input type="password" id="newPassword" name="newPassword" class="form-control" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="confirmPassword">Confirm New Password *</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" required minlength="8" autocomplete="new-password" placeholder="Re-enter new password">
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="changePasswordBtn">
+                  <i class="bi bi-key"></i> Update Password
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    function showInlineAlert(elementId, type, message) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const icon = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
+      el.className = `inline-alert show ${type === 'success' ? 'inline-alert-success' : 'inline-alert-error'}`;
+      el.innerHTML = `<i class="bi ${icon}"></i><span>${Format.escapeHtml(message)}</span>`;
+    }
+
+    function hideInlineAlert(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.className = 'inline-alert';
+      el.textContent = '';
+    }
+
+    function formatTimeInput(value) {
+      if (!value) return '';
+      return String(value).trim().slice(0, 5);
+    }
+
+    async function getCsrfToken() {
+      const res = await fetch('/api/auth/csrf-token', {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json();
+      if (!res.ok || !data.csrfToken) {
+        throw new Error(data.message || 'Unable to verify security token.');
+      }
+      return data.csrfToken;
+    }
+
+    async function loadClinicSettings() {
+      hideInlineAlert('clinicAlert');
+      try {
+        const res = await fetch('/api/public/clinic-info', {
+          method: 'GET',
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Failed to load clinic settings.');
+        }
+
+        const c = data.clinic || {};
+        document.getElementById('clinic_name').value = c.clinic_name || '';
+        document.getElementById('hero_description').value = c.hero_description || '';
+        document.getElementById('about_text').value = c.about_text || '';
+        document.getElementById('location').value = c.location || '';
+        document.getElementById('contact_number').value = c.contact_number || '';
+        document.getElementById('contact_email').value = c.contact_email || '';
+        document.getElementById('open_days').value = c.open_days || '';
+        document.getElementById('max_daily_appointments').value = c.max_daily_appointments || 10;
+        document.getElementById('open_time').value = formatTimeInput(c.open_time);
+        document.getElementById('close_time').value = formatTimeInput(c.close_time);
+      } catch (err) {
+        showInlineAlert('clinicAlert', 'error', err.message || 'Could not load clinic info.');
+      }
+    }
+
+    document.getElementById('reloadClinicBtn').addEventListener('click', loadClinicSettings);
+
+    document.getElementById('clinicSettingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideInlineAlert('clinicAlert');
+
+      const saveBtn = document.getElementById('saveClinicBtn');
+      const originalHtml = saveBtn.innerHTML;
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+
+      const payload = {
+        clinic_name: document.getElementById('clinic_name').value.trim(),
+        hero_description: document.getElementById('hero_description').value.trim(),
+        about_text: document.getElementById('about_text').value.trim(),
+        location: document.getElementById('location').value.trim(),
+        contact_number: document.getElementById('contact_number').value.trim(),
+        contact_email: document.getElementById('contact_email').value.trim(),
+        open_days: document.getElementById('open_days').value.trim(),
+        max_daily_appointments: Number(document.getElementById('max_daily_appointments').value),
+        open_time: document.getElementById('open_time').value,
+        close_time: document.getElementById('close_time').value
+      };
+
+      try {
+        const token = await getCsrfToken();
+        const res = await fetch('/api/admin/clinic-settings', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-Token': token
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Failed to save clinic settings.');
+        }
+
+        showInlineAlert('clinicAlert', 'success', data.message || 'Clinic settings updated successfully.');
+      } catch (err) {
+        showInlineAlert('clinicAlert', 'error', err.message || 'Failed to save clinic settings.');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalHtml;
+      }
+    });
+
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideInlineAlert('passwordAlert');
+
+      const currentPassword = document.getElementById('currentPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (newPassword.length < 8) {
+        showInlineAlert('passwordAlert', 'error', 'New password must be at least 8 characters long.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showInlineAlert('passwordAlert', 'error', 'New password and confirm password do not match.');
+        return;
+      }
+
+      const submitBtn = document.getElementById('changePasswordBtn');
+      const originalHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Updating...';
+
+      try {
+        const token = await getCsrfToken();
+        const res = await fetch('/api/admin/change-password', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-Token': token
+          },
+          body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Failed to update password.');
+        }
+
+        document.getElementById('changePasswordForm').reset();
+        showInlineAlert('passwordAlert', 'success', data.message || 'Admin password updated successfully.');
+      } catch (err) {
+        showInlineAlert('passwordAlert', 'error', err.message || 'Failed to update password.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) {
+        if (typeof initNotifications === 'function') {
+          initNotifications();
+        }
+        await loadClinicSettings();
+      }
+    });
+  </script>
+</body>
+</html>

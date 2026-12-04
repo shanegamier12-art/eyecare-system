@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prescriptions & Exams – EyeCare Patient Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      .modal-backdrop.show .print-target,
+      .modal-backdrop.show .print-target * { visibility: visible; }
+      .modal-backdrop.show .print-target {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 1.2cm;
+        background: #fff;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar no-print" style="background-color: #0e2f50;">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>Patient Portal</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/portal/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Overview</span></a></li>
+        <li class="nav-item"><a href="/portal/appointments.html" class="nav-link"><i class="bi bi-calendar2-plus"></i><span>My Appointments</span></a></li>
+        <li class="nav-item"><a href="/portal/records.html" class="nav-link active"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions & Exams</span></a></li>
+        <li class="nav-item"><a href="/portal/products.html" class="nav-link"><i class="bi bi-shop"></i><span>Products / Shop</span></a></li>
+        <li class="nav-item"><a href="/portal/orders.html" class="nav-link"><i class="bi bi-bag-check"></i><span>My Optical Orders</span></a></li>
+        <li class="nav-item"><a href="/portal/profile.html" class="nav-link"><i class="bi bi-person-circle"></i><span>Profile &amp; Settings</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <div>Welcome, <span class="user-display-name">Patient</span></div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar no-print">
+        <div class="topbar-left">
+          <h2 class="page-title">My Optical Prescriptions &amp; Clinical Records</h2>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openSummaryPrint()">
+            <i class="bi bi-file-earmark-text"></i> Print / Save Summary
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="downloadPortalSummary()">
+            <i class="bi bi-download"></i> Download Summary
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Unified Visit & Examination Timeline -->
+        <div class="card no-print">
+          <div class="card-header">
+            <h4>Unified Visit, Examination &amp; Order History</h4>
+            <span class="text-muted small">Each appointment grouped with its corresponding examination and prescription</span>
+          </div>
+          <div id="unifiedRecordsContainer">
+            <div class="text-center text-muted p-3">Loading unified patient record...</div>
+          </div>
+        </div>
+
+        <!-- Prescriptions Table -->
+        <div class="card no-print">
+          <div class="card-header">
+            <h4>My Optical Prescriptions (Rx)</h4>
+            <span class="text-muted small">Official refractive corrections for glasses and contact lenses</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Prescription Code</th>
+                  <th>Date Issued</th>
+                  <th>Optometrist</th>
+                  <th>OD (Right Eye)</th>
+                  <th>OS (Left Eye)</th>
+                  <th>ADD / PD</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="myPrescriptionsBody">
+                <tr><td colspan="7" class="text-center text-muted">Loading prescriptions...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Examinations Table -->
+        <div class="card no-print">
+          <div class="card-header">
+            <h4>Optometrist Examination Records</h4>
+            <span class="text-muted small">Recorded clinical eyesight visual acuity measurements</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Exam Code</th>
+                  <th>Exam Date</th>
+                  <th>Optometrist</th>
+                  <th>OD Parameters</th>
+                  <th>OS Parameters</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="myExaminationsBody">
+                <tr><td colspan="6" class="text-center text-muted">Loading examination history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Print Rx Modal -->
+  <div class="modal-backdrop" id="userRxModal">
+    <div class="modal-dialog" style="max-width: 700px;">
+      <div class="modal-header no-print">
+        <h4>Prescription Document</h4>
+        <div>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Print / PDF</button>
+          <button class="btn btn-outline btn-sm" onclick="closeModal('userRxModal')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="userRxPrintContent"></div>
+    </div>
+  </div>
+
+  <!-- Print / Download Patient Summary Modal -->
+  <div class="modal-backdrop" id="portalSummaryModal">
+    <div class="modal-dialog" style="max-width: 860px;">
+      <div class="modal-header no-print">
+        <h4>Printable Patient Record Summary</h4>
+        <div style="display:flex;gap:0.45rem;align-items:center;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Print / Save PDF</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="downloadPortalSummary()"><i class="bi bi-download"></i> Download Summary</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('portalSummaryModal')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body print-target" id="portalSummaryPrintContent"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let portalRecordsBundle = null;
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    function openSummaryPrint() {
+      if (!portalRecordsBundle) return;
+      document.getElementById('portalSummaryPrintContent').innerHTML = PatientSummary.renderHtml(portalRecordsBundle);
+      openModal('portalSummaryModal');
+    }
+
+    function downloadPortalSummary() {
+      if (!portalRecordsBundle) return;
+      PatientSummary.downloadHtml(portalRecordsBundle);
+    }
+
+    async function loadRecords() {
+      try {
+        const res = await API.get('/api/portal/records');
+        portalRecordsBundle = res.data;
+        const { prescriptions = [], examinations = [] } = portalRecordsBundle;
+
+        document.getElementById('unifiedRecordsContainer').innerHTML = PatientSummary.renderHtml(portalRecordsBundle);
+
+        // Render Prescriptions
+        const rxTbody = document.getElementById('myPrescriptionsBody');
+        if (prescriptions.length === 0) {
+          rxTbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-3">No optical prescriptions issued yet.</td></tr>';
+        } else {
+          rxTbody.innerHTML = prescriptions.map(p => `
+            <tr>
+              <td><strong>${Format.escapeHtml(p.prescription_code)}</strong></td>
+              <td>${Format.date(p.prescription_date)}</td>
+              <td>${Format.escapeHtml(p.optometrist_name)}</td>
+              <td><small>SPH: <strong>${p.od_sph || '0.00'}</strong> CYL: ${p.od_cyl || '—'} AX: ${p.od_axis || '—'}</small></td>
+              <td><small>SPH: <strong>${p.os_sph || '0.00'}</strong> CYL: ${p.os_cyl || '—'} AX: ${p.os_axis || '—'}</small></td>
+              <td><small>ADD: ${p.add_power || '—'} | PD: ${p.pd_mm || '—'}mm</small></td>
+              <td>
+                <button class="btn btn-sm btn-outline" onclick="openRxPrint(${p.id})">
+                  <i class="bi bi-printer"></i> View & Print
+                </button>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        // Render Exams
+        const examTbody = document.getElementById('myExaminationsBody');
+        if (examinations.length === 0) {
+          examTbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted p-3">No eye examination history available.</td></tr>';
+        } else {
+          examTbody.innerHTML = examinations.map(e => `
+            <tr>
+              <td><strong>${Format.escapeHtml(e.examination_code)}</strong></td>
+              <td>${Format.date(e.examination_date)}</td>
+              <td>${Format.escapeHtml(e.optometrist_name)}</td>
+              <td><small>SPH: ${e.od_sph || '0.00'} CYL: ${e.od_cyl || '—'} AX: ${e.od_axis || '—'}</small></td>
+              <td><small>SPH: ${e.os_sph || '0.00'} CYL: ${e.os_cyl || '—'} AX: ${e.os_axis || '—'}</small></td>
+              <td><small class="text-muted">${Format.escapeHtml(e.notes || '—')}</small></td>
+            </tr>
+          `).join('');
+        }
+
+      } catch (err) {
+        console.error('Failed to load records:', err);
+      }
+    }
+
+    async function openRxPrint(id) {
+      try {
+        const res = await API.get(`/api/prescriptions/${id}`);
+        const p = res.data;
+
+        document.getElementById('userRxPrintContent').innerHTML = `
+          <div id="userPrintRxCard" class="print-target" style="background: #fff; border: 2px solid var(--primary-navy); border-radius: 8px; padding: 2rem;">
+            <div style="display:flex; justify-content:space-between; border-bottom: 2px solid var(--primary-navy); padding-bottom: 1rem; margin-bottom: 1rem;">
+              <div>
+                <h3 style="margin: 0; color: var(--primary-navy);">EYECARE OPTICAL CLINIC</h3>
+                <small class="text-muted">Official Optical Prescription • Manila, Philippines</small>
+              </div>
+              <div style="text-align: right;">
+                <span class="badge badge-primary">PRESCRIPTION</span>
+                <div style="font-weight: 700; margin-top: 0.35rem;">${p.prescription_code}</div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr; margin-bottom: 1.25rem; font-size: 0.9rem;">
+              <div>
+                <div>Patient Name: <strong>${p.first_name} ${p.last_name}</strong></div>
+                <div>Customer Code: <strong>${p.customer_code}</strong> | Contact: ${p.contact_number}</div>
+              </div>
+              <div style="text-align: right;">
+                <div>Date: <strong>${Format.date(p.prescription_date)}</strong></div>
+                <div>Pupillary Distance: <strong>${p.pd_mm || '—'} mm</strong></div>
+              </div>
+            </div>
+
+            <table class="table" style="border: 1px solid var(--primary-navy); text-align: center; margin-bottom: 1.5rem;">
+              <thead>
+                <tr style="background: var(--primary-navy); color:#fff;">
+                  <th style="color:#fff;">Eye</th>
+                  <th style="color:#fff;">Sphere (SPH)</th>
+                  <th style="color:#fff;">Cylinder (CYL)</th>
+                  <th style="color:#fff;">Axis</th>
+                  <th style="color:#fff;">Add Power</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>OD (Right)</strong></td>
+                  <td><strong>${p.od_sph || '0.00'}</strong></td>
+                  <td>${p.od_cyl || '—'}</td>
+                  <td>${p.od_axis || '—'}</td>
+                  <td rowspan="2" style="vertical-align: middle;"><strong>${p.add_power || '—'}</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>OS (Left)</strong></td>
+                  <td><strong>${p.os_sph || '0.00'}</strong></td>
+                  <td>${p.os_cyl || '—'}</td>
+                  <td>${p.os_axis || '—'}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="font-size: 0.85rem; background: #fafbfc; padding: 0.75rem; border-radius: 4px; margin-bottom: 2rem;">
+              <strong>Dispensing Notes:</strong> ${Format.escapeHtml(p.notes || 'Dispense optical prescription lenses.')}
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+              <small class="text-muted">Standard optical corrective prescription.</small>
+              <div style="text-align: center;">
+                <div style="font-weight: 700; border-bottom: 1px solid #000; padding: 0 1.5rem 0.2rem 1.5rem;">
+                  ${Format.escapeHtml(p.optometrist_name)}
+                </div>
+                <small class="text-muted">Optometrist</small>
+              </div>
+            </div>
+          </div>
+        `;
+
+        openModal('userRxModal');
+      } catch (err) {
+        Alert.error('Could not fetch prescription.');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('CUSTOMER');
+      if (user) loadRecords();
+    });
+  </script>
+</body>
+</html>

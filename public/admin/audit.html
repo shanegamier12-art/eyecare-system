@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activity & Audit Trail – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products & Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders & Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link active"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">System Audit & Activity Logs</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-sm btn-outline" onclick="loadAuditLogs()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Filter Bar -->
+        <div class="card" style="padding: 1rem;">
+          <div style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.75rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Search Activity</label>
+              <input type="text" id="logSearch" class="form-control" placeholder="Search by action, email, description...">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Module</label>
+              <select id="logModuleFilter" class="form-select">
+                <option value="">All Modules</option>
+                <option value="AUTH">AUTH</option>
+                <option value="APPOINTMENTS">APPOINTMENTS</option>
+                <option value="CUSTOMERS">CUSTOMERS</option>
+                <option value="EXAMINATIONS">EXAMINATIONS</option>
+                <option value="PRESCRIPTIONS">PRESCRIPTIONS</option>
+                <option value="INVENTORY">INVENTORY</option>
+                <option value="ORDERS">ORDERS</option>
+                <option value="SERVICES">SERVICES</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Role</label>
+              <select id="logRoleFilter" class="form-select">
+                <option value="">All Roles</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="CUSTOMER">CUSTOMER</option>
+                <option value="SYSTEM">SYSTEM</option>
+              </select>
+            </div>
+            <div>
+              <button class="btn btn-secondary" onclick="loadAuditLogs()"><i class="bi bi-funnel"></i> Filter</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logs Table -->
+        <div class="card">
+          <div class="card-header">
+            <h4>Immutable Audit Records</h4>
+            <span class="text-muted small" id="logCountLabel">0 events recorded</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Timestamp (Asia/Manila)</th>
+                  <th>Action</th>
+                  <th>Module</th>
+                  <th>Actor</th>
+                  <th>Role</th>
+                  <th>IP Address</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody">
+                <tr><td colspan="7" class="text-center text-muted">Loading audit trail...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    async function loadAuditLogs() {
+      const search = document.getElementById('logSearch').value;
+      const module = document.getElementById('logModuleFilter').value;
+      const actor_role = document.getElementById('logRoleFilter').value;
+
+      try {
+        const res = await API.get('/api/audit/activity-logs', { search, module, actor_role, limit: 50 });
+        document.getElementById('logCountLabel').textContent = `${res.meta.total} events recorded`;
+
+        const tbody = document.getElementById('logsTableBody');
+        if (res.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No audit logs found.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = res.data.map(l => `
+          <tr>
+            <td><small class="text-muted">${Format.dateTime(l.created_at)}</small></td>
+            <td><span class="badge badge-primary">${Format.escapeHtml(l.action)}</span></td>
+            <td><strong>${Format.escapeHtml(l.module)}</strong></td>
+            <td><small>${Format.escapeHtml(l.actor_email || 'System')}</small></td>
+            <td><span class="badge badge-secondary">${Format.escapeHtml(l.actor_role || 'SYSTEM')}</span></td>
+            <td><small class="text-muted">${Format.escapeHtml(l.ip_address || '—')}</small></td>
+            <td><small class="text-secondary">${Format.escapeHtml(l.description)}</small></td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load audit logs:', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) loadAuditLogs();
+    });
+  </script>
+</body>
+</html>

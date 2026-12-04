@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory & Products – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link active"><i class="bi bi-box-seam"></i><span>Products & Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders & Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">Products & Inventory Movements</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-secondary btn-sm" onclick="openMovementsModal()">
+            <i class="bi bi-clock-history"></i> Stock Movements Log
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="openNewProductModal()">
+            <i class="bi bi-plus-lg"></i> Add Product
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Filter Bar -->
+        <div class="card" style="padding: 1rem;">
+          <div style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.75rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Search Products</label>
+              <input type="text" id="prodSearch" class="form-control" placeholder="Search by name, SKU, or brand...">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Category</label>
+              <select id="prodCategoryFilter" class="form-select">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Stock Status</label>
+              <select id="prodStockFilter" class="form-select">
+                <option value="false">All In-Stock</option>
+                <option value="true">Low Stock Only</option>
+              </select>
+            </div>
+            <div>
+              <button class="btn btn-secondary" onclick="loadProducts()"><i class="bi bi-funnel"></i> Filter</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="card">
+          <div class="card-header">
+            <h4>Catalog Inventory</h4>
+            <span class="text-muted small" id="prodCountLabel">0 products</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Product Details</th>
+                  <th>Category</th>
+                  <th>Unit Price</th>
+                  <th>Stock Available</th>
+                  <th>Reorder Level</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody">
+                <tr><td colspan="7" class="text-center text-muted">Loading inventory items...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Product Modal (Create/Edit) -->
+  <div class="modal-backdrop" id="productModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h4 id="productModalTitle">Add Optical Product</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('productModal')">&times;</button>
+      </div>
+      <form id="productForm">
+        <input type="hidden" id="prodId">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">SKU *</label>
+              <input type="text" id="prodSkuInput" class="form-control" required placeholder="e.g. FRM-AC-005">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <select id="prodCategorySelect" class="form-select" required></select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Product Name *</label>
+              <input type="text" id="prodNameInput" class="form-control" required placeholder="Product Title">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Brand</label>
+              <input type="text" id="prodBrandInput" class="form-control" placeholder="Brand Name">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea id="prodDescInput" class="form-control" rows="2" placeholder="Specifications, frame material, lens features..."></textarea>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Unit Price (₱) *</label>
+              <input type="number" id="prodPriceInput" class="form-control" required min="0" step="0.50" value="0.00">
+            </div>
+            <div class="form-group" id="initialStockGroup">
+              <label class="form-label">Initial Stock</label>
+              <input type="number" id="prodInitialStock" class="form-control" min="0" value="10">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Reorder Level *</label>
+              <input type="number" id="prodReorderLevel" class="form-control" required min="1" value="5">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Product Image (Optional)</label>
+            <div style="display:flex;align-items:center;gap:0.85rem;">
+              <img id="prodImagePreview" src="/img/product-placeholder.svg" alt="Product preview" width="56" height="56" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #E2E8F0;background:#F5F7FA;" onerror="this.onerror=null;this.src='/img/product-placeholder.svg';">
+              <input type="file" id="prodImageInput" class="form-control" accept="image/*" onchange="previewProductFile(this)">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('productModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stock Adjustment Modal -->
+  <div class="modal-backdrop" id="adjustStockModal">
+    <div class="modal-dialog" style="max-width: 480px;">
+      <div class="modal-header">
+        <h4>Adjust Stock: <span id="adjustProdName" style="color: var(--secondary-teal);"></span></h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('adjustStockModal')">&times;</button>
+      </div>
+      <form id="adjustStockForm">
+        <input type="hidden" id="adjustProdId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Current Stock Count</label>
+            <input type="text" id="adjustCurrentStock" class="form-control" readonly style="background: #edf2f7; font-weight: 700;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Adjustment Type *</label>
+            <select id="adjustTypeSelect" class="form-select" required>
+              <option value="IN">IN (Receive new shipment / restock)</option>
+              <option value="OUT">OUT (Damaged, defective, or write-off)</option>
+              <option value="ADJUSTMENT">ADJUSTMENT (Direct physical inventory count)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantity *</label>
+            <input type="number" id="adjustQtyInput" class="form-control" required min="1" value="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reason / Reference *</label>
+            <input type="text" id="adjustReasonInput" class="form-control" required placeholder="e.g. Supplier PO-2026-08 received">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('adjustStockModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Commit Stock Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Inventory Movements History Modal -->
+  <div class="modal-backdrop" id="movementsModal">
+    <div class="modal-dialog" style="max-width: 800px;">
+      <div class="modal-header">
+        <h4>Inventory Stock Movements Trail</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('movementsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="table" style="font-size: 0.8rem;">
+            <thead>
+              <tr>
+                <th>Date & Time</th>
+                <th>Product</th>
+                <th>Type</th>
+                <th>Change</th>
+                <th>Previous -> New</th>
+                <th>Reason</th>
+                <th>User</th>
+              </tr>
+            </thead>
+            <tbody id="movementsBody">
+              <tr><td colspan="7" class="text-center text-muted">Loading movement logs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let productsCache = [];
+    let categoriesCache = [];
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    async function loadCategories() {
+      try {
+        const res = await API.get('/api/categories');
+        categoriesCache = res.data;
+        const filterSel = document.getElementById('prodCategoryFilter');
+        const modalSel = document.getElementById('prodCategorySelect');
+
+        filterSel.innerHTML = '<option value="">All Categories</option>' +
+          categoriesCache.map(c => `<option value="${c.id}">${Format.escapeHtml(c.name)}</option>`).join('');
+
+        modalSel.innerHTML = categoriesCache.map(c => `<option value="${c.id}">${Format.escapeHtml(c.name)}</option>`).join('');
+      } catch (e) {}
+    }
+
+    async function loadProducts() {
+      const search = document.getElementById('prodSearch').value;
+      const category_id = document.getElementById('prodCategoryFilter').value;
+      const low_stock_only = document.getElementById('prodStockFilter').value;
+
+      try {
+        const res = await API.get('/api/products', { search, category_id, low_stock_only, limit: 50 });
+        productsCache = res.data;
+        document.getElementById('prodCountLabel').textContent = `${res.meta.total} products listed`;
+
+        const tbody = document.getElementById('productsTableBody');
+        if (productsCache.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No products found.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = productsCache.map(p => {
+          const isLow = p.stock_quantity <= p.reorder_level;
+          return `
+            <tr>
+              <td><strong>${Format.escapeHtml(p.sku)}</strong></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                  ${Format.productThumb(p.image_path, p.name, 44)}
+                  <div>
+                    <strong>${Format.escapeHtml(p.name)}</strong>
+                    ${p.brand ? `<br><small class="text-muted">Brand: ${Format.escapeHtml(p.brand)}</small>` : ''}
+                  </div>
+                </div>
+              </td>
+              <td><small>${Format.escapeHtml(p.category_name)}</small></td>
+              <td><strong>${Format.currency(p.unit_price)}</strong></td>
+              <td>
+                <span class="badge ${isLow ? 'badge-danger' : 'badge-success'}">
+                  ${p.stock_quantity} in stock
+                </span>
+              </td>
+              <td><small class="text-muted">${p.reorder_level} units</small></td>
+              <td>
+                <button class="btn btn-sm btn-secondary" onclick="openAdjustModal(${p.id})">
+                  <i class="bi bi-arrow-left-right"></i> Stock
+                </button>
+                <button class="btn btn-sm btn-outline" onclick="openEditProductModal(${p.id})">
+                  <i class="bi bi-pencil"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Failed to load products:', err);
+      }
+    }
+
+    function previewProductFile(input) {
+      const preview = document.getElementById('prodImagePreview');
+      if (input.files && input.files[0]) {
+        preview.src = URL.createObjectURL(input.files[0]);
+      }
+    }
+
+    function openNewProductModal() {
+      document.getElementById('prodId').value = '';
+      document.getElementById('productModalTitle').textContent = 'Add Optical Product';
+      document.getElementById('initialStockGroup').style.display = 'block';
+      document.getElementById('prodSkuInput').readOnly = false;
+      document.getElementById('productForm').reset();
+      document.getElementById('prodImagePreview').src = Format.PRODUCT_PLACEHOLDER;
+      openModal('productModal');
+    }
+
+    function openEditProductModal(id) {
+      const p = productsCache.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('prodId').value = p.id;
+      document.getElementById('productModalTitle').textContent = 'Edit Product Details';
+      document.getElementById('prodSkuInput').value = p.sku;
+      document.getElementById('prodSkuInput').readOnly = true;
+      document.getElementById('prodCategorySelect').value = p.category_id;
+      document.getElementById('prodNameInput').value = p.name;
+      document.getElementById('prodBrandInput').value = p.brand || '';
+      document.getElementById('prodDescInput').value = p.description || '';
+      document.getElementById('prodPriceInput').value = parseFloat(p.unit_price).toFixed(2);
+      document.getElementById('prodReorderLevel').value = p.reorder_level;
+      document.getElementById('initialStockGroup').style.display = 'none';
+      document.getElementById('prodImageInput').value = '';
+      document.getElementById('prodImagePreview').src = Format.productImageUrl(p.image_path);
+
+      openModal('productModal');
+    }
+
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('prodId').value;
+      const formData = new FormData();
+
+      formData.append('sku', document.getElementById('prodSkuInput').value.trim());
+      formData.append('category_id', document.getElementById('prodCategorySelect').value);
+      formData.append('name', document.getElementById('prodNameInput').value.trim());
+      formData.append('brand', document.getElementById('prodBrandInput').value.trim());
+      formData.append('description', document.getElementById('prodDescInput').value.trim());
+      formData.append('unit_price', document.getElementById('prodPriceInput').value);
+      formData.append('reorder_level', document.getElementById('prodReorderLevel').value);
+
+      if (!id) {
+        formData.append('stock_quantity', document.getElementById('prodInitialStock').value);
+      }
+
+      const fileInput = document.getElementById('prodImageInput');
+      if (fileInput.files.length > 0) {
+        formData.append('image', fileInput.files[0]);
+      }
+
+      try {
+        if (id) {
+          await API.put(`/api/products/${id}`, formData);
+          Alert.success('Product updated.');
+        } else {
+          await API.post('/api/products', formData);
+          Alert.success('Product created.');
+        }
+        closeModal('productModal');
+        loadProducts();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    });
+
+    function openAdjustModal(id) {
+      const p = productsCache.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('adjustProdId').value = p.id;
+      document.getElementById('adjustProdName').textContent = p.name;
+      document.getElementById('adjustCurrentStock').value = `${p.stock_quantity} units available`;
+      document.getElementById('adjustQtyInput').value = 5;
+      document.getElementById('adjustReasonInput').value = '';
+      openModal('adjustStockModal');
+    }
+
+    document.getElementById('adjustStockForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('adjustProdId').value;
+      const payload = {
+        movement_type: document.getElementById('adjustTypeSelect').value,
+        quantity: document.getElementById('adjustQtyInput').value,
+        reason: document.getElementById('adjustReasonInput').value.trim()
+      };
+
+      try {
+        const res = await API.post(`/api/products/${id}/adjust-stock`, payload);
+        Alert.success(res.message);
+        closeModal('adjustStockModal');
+        loadProducts();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    });
+
+    async function openMovementsModal() {
+      openModal('movementsModal');
+      try {
+        const res = await API.get('/api/inventory/movements');
+        const tbody = document.getElementById('movementsBody');
+        tbody.innerHTML = res.data.map(m => `
+          <tr>
+            <td>${Format.dateTime(m.created_at)}</td>
+            <td><strong>${Format.escapeHtml(m.product_name)}</strong><br><small class="text-muted">${m.sku}</small></td>
+            <td><span class="badge ${m.movement_type === 'IN' ? 'badge-success' : m.movement_type === 'OUT' ? 'badge-danger' : 'badge-warning'}">${m.movement_type}</span></td>
+            <td><strong>${m.quantity_change > 0 ? '+' : ''}${m.quantity_change}</strong></td>
+            <td>${m.previous_stock} &rarr; ${m.new_stock}</td>
+            <td><small>${Format.escapeHtml(m.reason || '—')}</small></td>
+            <td><small>${Format.escapeHtml(m.performed_by_email || 'System')}</small></td>
+          </tr>
+        `).join('');
+      } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) {
+        await loadCategories();
+        await loadProducts();
+      }
+    });
+  </script>
+</body>
+</html>

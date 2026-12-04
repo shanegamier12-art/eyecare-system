@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eye Examinations – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link active"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products & Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders & Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">Eyesight Examination Records</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openNewExamModal()">
+            <i class="bi bi-plus-lg"></i> Record Eye Exam
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Notice banner -->
+        <div class="card" style="background: #ebf8fa; border-color: #b2e5e7; padding: 0.75rem 1.25rem;">
+          <small class="text-primary">
+            <i class="bi bi-info-circle-fill"></i> EyeCare records optometrist-provided eyesight measurements (Sphere, Cylinder, Axis, Add, PD). No medical pathology or disease diagnosis features are tracked.
+          </small>
+        </div>
+
+        <!-- Examinations table -->
+        <div class="card">
+          <div class="card-header">
+            <h4>Optometric Examination Logs</h4>
+            <span class="text-muted small" id="examCountLabel">0 records</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Patient</th>
+                  <th>Date</th>
+                  <th>Optometrist</th>
+                  <th>OD (Right Eye)</th>
+                  <th>OS (Left Eye)</th>
+                  <th>ADD / PD</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="examTableBody">
+                <tr><td colspan="8" class="text-center text-muted">Loading examination records...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- New Eye Exam Modal -->
+  <div class="modal-backdrop" id="newExamModal">
+    <div class="modal-dialog" style="max-width: 650px;">
+      <div class="modal-header">
+        <h4>Record Optical Eye Examination</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('newExamModal')">&times;</button>
+      </div>
+      <form id="newExamForm">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Patient *</label>
+              <select id="examCustomerSelect" class="form-select" required>
+                <option value="">Choose Patient...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Linked Appointment (Optional)</label>
+              <select id="examAppointmentSelect" class="form-select">
+                <option value="">None / Walk-in</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Examination Date *</label>
+              <input type="date" id="examDateInput" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Optometrist Name *</label>
+              <input type="text" id="examOptometristInput" class="form-control" required placeholder="e.g. Dr. Maria Santos, OD">
+            </div>
+          </div>
+
+          <!-- Rx Matrix -->
+          <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem;">
+            <h5 style="margin-top: 0; font-size: 0.9rem; margin-bottom: 0.5rem;">Eyesight Refraction Parameters</h5>
+            <div class="rx-grid">
+              <div></div>
+              <div class="rx-cell-header">SPH (Sphere)</div>
+              <div class="rx-cell-header">CYL (Cylinder)</div>
+              <div class="rx-cell-header">AXIS (Deg)</div>
+
+              <div class="rx-eye-label">OD (Right)</div>
+              <div><input type="text" id="examOdSph" class="form-control form-control-sm" placeholder="-1.50"></div>
+              <div><input type="text" id="examOdCyl" class="form-control form-control-sm" placeholder="-0.50"></div>
+              <div><input type="text" id="examOdAxis" class="form-control form-control-sm" placeholder="180"></div>
+
+              <div class="rx-eye-label">OS (Left)</div>
+              <div><input type="text" id="examOsSph" class="form-control form-control-sm" placeholder="-1.75"></div>
+              <div><input type="text" id="examOsCyl" class="form-control form-control-sm" placeholder="-0.75"></div>
+              <div><input type="text" id="examOsAxis" class="form-control form-control-sm" placeholder="90"></div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">ADD (Reading Power)</label>
+                <input type="text" id="examAddPower" class="form-control form-control-sm" placeholder="+1.50">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Pupillary Distance (PD mm)</label>
+                <input type="text" id="examPdMm" class="form-control form-control-sm" placeholder="62">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Optometrist Notes / Lens Recommendations</label>
+            <textarea id="examNotesInput" class="form-control" rows="2" placeholder="e.g. Recommend blue-light filter, anti-radiation coating"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('newExamModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Examination Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    async function loadExaminations() {
+      try {
+        const res = await API.get('/api/examinations', { limit: 50 });
+        document.getElementById('examCountLabel').textContent = `${res.meta.total} records`;
+
+        const tbody = document.getElementById('examTableBody');
+        if (res.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted p-4">No examination records found.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = res.data.map(e => `
+          <tr>
+            <td><strong>${Format.escapeHtml(e.examination_code)}</strong></td>
+            <td>
+              <strong>${Format.escapeHtml(e.first_name)} ${Format.escapeHtml(e.last_name)}</strong>
+              <br><small class="text-muted">${Format.escapeHtml(e.customer_code)}</small>
+            </td>
+            <td>${Format.date(e.examination_date)}</td>
+            <td><small>${Format.escapeHtml(e.optometrist_name)}</small></td>
+            <td><small>SPH: <strong>${e.od_sph || '0.00'}</strong> CYL: ${e.od_cyl || '—'} AX: ${e.od_axis || '—'}</small></td>
+            <td><small>SPH: <strong>${e.os_sph || '0.00'}</strong> CYL: ${e.os_cyl || '—'} AX: ${e.os_axis || '—'}</small></td>
+            <td><small>ADD: ${e.add_power || '—'} | PD: ${e.pd_mm || '—'}mm</small></td>
+            <td>
+              <button class="btn btn-sm btn-outline" onclick="convertToPrescription(${e.id})">
+                <i class="bi bi-file-earmark-medical"></i> Make Rx
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load examinations:', err);
+      }
+    }
+
+    async function openNewExamModal() {
+      document.getElementById('examDateInput').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('examOptometristInput').value = 'Dr. Alex Tan, OD';
+
+      // Load customers
+      const custSelect = document.getElementById('examCustomerSelect');
+      try {
+        const custRes = await API.get('/api/customers', { limit: 100 });
+        custSelect.innerHTML = '<option value="">-- Choose Patient --</option>' +
+          custRes.data.map(c => `<option value="${c.id}">${Format.escapeHtml(c.first_name)} ${Format.escapeHtml(c.last_name)} (${c.customer_code})</option>`).join('');
+      } catch (e) {}
+
+      // Load pending/approved appointments
+      const apptSelect = document.getElementById('examAppointmentSelect');
+      try {
+        const apptRes = await API.get('/api/appointments', { status: 'Approved', limit: 30 });
+        apptSelect.innerHTML = '<option value="">None / Walk-in</option>' +
+          apptRes.data.map(a => `<option value="${a.id}">${a.appointment_code} - ${a.first_name} ${a.last_name} (${Format.date(a.appointment_date)})</option>`).join('');
+      } catch (e) {}
+
+      openModal('newExamModal');
+    }
+
+    document.getElementById('newExamForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        customer_id: document.getElementById('examCustomerSelect').value,
+        appointment_id: document.getElementById('examAppointmentSelect').value || null,
+        examination_date: document.getElementById('examDateInput').value,
+        optometrist_name: document.getElementById('examOptometristInput').value.trim(),
+        od_sph: document.getElementById('examOdSph').value.trim(),
+        od_cyl: document.getElementById('examOdCyl').value.trim(),
+        od_axis: document.getElementById('examOdAxis').value.trim(),
+        os_sph: document.getElementById('examOsSph').value.trim(),
+        os_cyl: document.getElementById('examOsCyl').value.trim(),
+        os_axis: document.getElementById('examOsAxis').value.trim(),
+        add_power: document.getElementById('examAddPower').value.trim(),
+        pd_mm: document.getElementById('examPdMm').value.trim(),
+        notes: document.getElementById('examNotesInput').value.trim()
+      };
+
+      try {
+        const res = await API.post('/api/examinations', payload);
+        if (res.success) {
+          Alert.success(`Record ${res.data.examination_code} saved.`);
+          closeModal('newExamModal');
+          loadExaminations();
+        }
+      } catch (err) {
+        Alert.error(err.message, 'Failed to save examination');
+      }
+    });
+
+    async function convertToPrescription(examId) {
+      const confirm = await Alert.confirm('Generate an official printable optical prescription from this examination record?', 'Issue Prescription', 'Generate Rx');
+      if (confirm.isConfirmed) {
+        try {
+          const examRes = await API.get(`/api/examinations/${examId}`);
+          const e = examRes.data;
+
+          const rxRes = await API.post('/api/prescriptions', {
+            customer_id: e.customer_id,
+            examination_id: e.id,
+            prescription_date: e.examination_date,
+            optometrist_name: e.optometrist_name,
+            od_sph: e.od_sph,
+            od_cyl: e.od_cyl,
+            od_axis: e.od_axis,
+            os_sph: e.os_sph,
+            os_cyl: e.os_cyl,
+            os_axis: e.os_axis,
+            add_power: e.add_power,
+            pd_mm: e.pd_mm,
+            notes: e.notes
+          });
+
+          if (rxRes.success) {
+            await Swal.fire({
+              icon: 'success',
+              title: 'Prescription Issued',
+              text: `Prescription ${rxRes.data.prescription_code} generated successfully!`,
+              confirmButtonColor: '#123B62'
+            });
+            window.location.href = `/admin/prescriptions.html?id=${rxRes.data.id}`;
+          }
+        } catch (err) {
+          Alert.error(err.message, 'Failed to issue prescription');
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) loadExaminations();
+    });
+  </script>
+</body>
+</html>

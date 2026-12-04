@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Appointments – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link active"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products & Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders & Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">Appointment Management & Daily Capacity</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openNewAppointmentModal()">
+            <i class="bi bi-plus-lg"></i> Book / Walk-in
+          </button>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span class="badge badge-primary user-display-role">ADMIN</span>
+            <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Filter Controls -->
+        <div class="card" style="padding: 1rem;">
+          <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr auto; gap: 0.75rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Search Patient / Code</label>
+              <input type="text" id="filterSearch" class="form-control" placeholder="Search by name, customer code, appointment code...">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Filter Date</label>
+              <input type="date" id="filterDate" class="form-control">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Status</label>
+              <select id="filterStatus" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="Rejected">Rejected</option>
+                <option value="No Show">No Show</option>
+              </select>
+            </div>
+            <div>
+              <button class="btn btn-secondary" onclick="loadAppointments()"><i class="bi bi-funnel"></i> Apply Filter</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Capacity Banner for Selected/Today's Date -->
+        <div class="card" id="capacityBanner" style="background: #ebf8fa; border-color: #b2e5e7; display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i class="bi bi-calendar2-week" style="font-size: 1.5rem; color: var(--secondary-teal);"></i>
+            <div>
+              <span style="font-weight: 600; color: var(--primary-navy);">Date Capacity Status:</span>
+              <span id="capacityDateLabel">Today</span>
+              <span class="badge badge-primary" id="capacitySlotsBadge" style="margin-left: 0.5rem;">Checking...</span>
+            </div>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">
+            Enforced Max Limit: <strong id="enforcedDailyLimitLabel">10 Active Appointments / Day</strong>
+          </div>
+        </div>
+
+        <!-- Appointments Table -->
+        <div class="card">
+          <div class="card-header">
+            <h4>Appointments Directory</h4>
+            <span class="text-muted small" id="recordCountLabel">0 appointments</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Patient Name</th>
+                  <th>Date & Time</th>
+                  <th>Type</th>
+                  <th>Services</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="appointmentsTableBody">
+                <tr><td colspan="7" class="text-center text-muted">Loading appointments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- New / Walk-In Appointment Modal -->
+  <div class="modal-backdrop" id="newAppointmentModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h4>Schedule Appointment / Walk-In</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('newAppointmentModal')">&times;</button>
+      </div>
+      <form id="newAppointmentForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="apptCustomerSelect">Select Customer *</label>
+            <select id="apptCustomerSelect" class="form-select" required>
+              <option value="">Loading customer directory...</option>
+            </select>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label" for="apptDateInput">Appointment Date *</label>
+              <input type="date" id="apptDateInput" class="form-control" required onchange="checkModalDateCapacity(this.value)">
+              <small class="text-muted" id="modalCapacityNotice"></small>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="apptTimeInput">Appointment Time *</label>
+              <input type="time" id="apptTimeInput" class="form-control" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem;">
+              <input type="checkbox" id="apptWalkInCheck">
+              <label for="apptWalkInCheck" style="font-weight: 500; font-size: 0.85rem; cursor: pointer;">
+                Mark as Walk-in Patient (Same-day immediate visit)
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Select Optical Services *</label>
+            <div id="apptServicesCheckboxList" style="max-height: 140px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.5rem;">
+              <!-- Dynamic checkboxes -->
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="apptNotesInput">Clinical / Visit Notes</label>
+            <textarea id="apptNotesInput" class="form-control" rows="2" placeholder="e.g. Needs lens prescription check, frames adjustment"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('newAppointmentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveApptBtn">Schedule Appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Status / Reschedule Modal -->
+  <div class="modal-backdrop" id="manageModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h4>Manage Appointment <span id="manageApptCode" style="color: var(--secondary-teal);"></span></h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('manageModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="manageApptId">
+
+        <!-- Reschedule Request Notice if present -->
+        <div id="rescheduleAlertBox" class="d-none" style="background: #fffaf0; border: 1px solid #fbd38d; border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem;">
+          <strong style="color: #dd6b20;"><i class="bi bi-clock-history"></i> Patient Requested Reschedule:</strong>
+          <div id="rescheduleDetailsText" class="small mt-1"></div>
+          <div style="margin-top: 0.5rem;">
+            <button class="btn btn-sm btn-secondary" onclick="approveRescheduleAction()">Approve Reschedule</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Update Status</label>
+          <select id="manageStatusSelect" class="form-select">
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Rejected">Rejected</option>
+            <option value="No Show">No Show</option>
+          </select>
+        </div>
+
+        <h5 style="margin: 1.25rem 0 0.5rem 0; font-size: 0.95rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+          Direct Admin Reschedule
+        </h5>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">New Date</label>
+            <input type="date" id="directNewDate" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Time</label>
+            <input type="time" id="directNewTime" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reason / Notes</label>
+          <input type="text" id="directRescheduleReason" class="form-control" placeholder="Reason for change">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('manageModal')">Close</button>
+        <button type="button" class="btn btn-secondary" onclick="applyDirectReschedule()">Reschedule</button>
+        <button type="button" class="btn btn-primary" onclick="saveStatusUpdate()">Update Status</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let activeAppointments = [];
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('show');
+    }
+
+    async function checkModalDateCapacity(date) {
+      if (!date) return;
+      try {
+        const res = await API.get('/api/appointments/check-capacity', { date });
+        const notice = document.getElementById('modalCapacityNotice');
+        if (res.is_full) {
+          notice.innerHTML = `<span class="text-danger font-weight-bold">Date is full! (${res.active_count}/10 booked)</span>`;
+          document.getElementById('saveApptBtn').disabled = true;
+        } else {
+          notice.innerHTML = `<span class="text-success">${res.remaining_slots} slots remaining (${res.active_count}/${res.max_capacity || 10} booked)</span>`;
+          document.getElementById('saveApptBtn').disabled = false;
+        }
+      } catch (err) {}
+    }
+
+    async function loadCapacityBanner(date) {
+      const targetDate = date || new Date().toISOString().slice(0, 10);
+      try {
+        const res = await API.get('/api/appointments/check-capacity', { date: targetDate });
+        document.getElementById('capacityDateLabel').textContent = Format.date(targetDate);
+        const badge = document.getElementById('capacitySlotsBadge');
+        if (res.is_full) {
+          badge.className = 'badge badge-danger';
+          badge.textContent = `FULL (${res.active_count}/10 booked)`;
+        } else {
+          badge.className = 'badge badge-primary';
+          badge.textContent = `${res.remaining_slots} Slots Available (${res.active_count}/${res.max_capacity || 10} booked)`;
+        }
+      } catch (err) {}
+    }
+
+    async function loadAppointments() {
+      const search = document.getElementById('filterSearch').value;
+      const date = document.getElementById('filterDate').value;
+      const status = document.getElementById('filterStatus').value;
+
+      loadCapacityBanner(date);
+
+      try {
+        const res = await API.get('/api/appointments', { search, date, status, limit: 50 });
+        activeAppointments = res.data;
+        document.getElementById('recordCountLabel').textContent = `${res.meta.total} appointments found`;
+
+        const tbody = document.getElementById('appointmentsTableBody');
+        if (activeAppointments.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No matching appointments found.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = activeAppointments.map(a => `
+          <tr>
+            <td>
+              <strong>${Format.escapeHtml(a.appointment_code)}</strong>
+              ${a.reschedule_requested_date ? '<br><span class="badge badge-warning">Reschedule Requested</span>' : ''}
+            </td>
+            <td>
+              <strong>${Format.escapeHtml(a.first_name)} ${Format.escapeHtml(a.last_name)}</strong>
+              <br><small class="text-muted">${Format.escapeHtml(a.customer_code)} • ${Format.escapeHtml(a.contact_number)}</small>
+            </td>
+            <td>
+              <strong>${Format.date(a.appointment_date)}</strong>
+              <br><small class="text-muted">${Format.time(a.appointment_time)}</small>
+            </td>
+            <td>${a.is_walk_in ? '<span class="badge badge-info">Walk-in</span>' : '<span class="badge badge-secondary">Online</span>'}</td>
+            <td><small>${a.services.map(s => s.service_name).join(', ') || 'N/A'}</small></td>
+            <td>${Format.statusBadge(a.status)}</td>
+            <td>
+              <button class="btn btn-sm btn-outline" onclick="openManageModal(${a.id})">
+                <i class="bi bi-pencil-square"></i> Manage
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load appointments:', err);
+      }
+    }
+
+    async function openNewAppointmentModal() {
+      // Set default date to today
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('apptDateInput').value = today;
+      checkModalDateCapacity(today);
+
+      // Load customers
+      const custSelect = document.getElementById('apptCustomerSelect');
+      try {
+        const custRes = await API.get('/api/customers', { limit: 100 });
+        custSelect.innerHTML = '<option value="">-- Choose Customer --</option>' +
+          custRes.data.map(c => `<option value="${c.id}">${Format.escapeHtml(c.first_name)} ${Format.escapeHtml(c.last_name)} (${c.customer_code})</option>`).join('');
+      } catch (e) {
+        custSelect.innerHTML = '<option value="">Failed to load customers</option>';
+      }
+
+      // Load services
+      const srvList = document.getElementById('apptServicesCheckboxList');
+      try {
+        const srvRes = await API.get('/api/services');
+        srvList.innerHTML = srvRes.data.map(s => `
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer;">
+              <input type="checkbox" name="serviceCheckbox" value="${s.id}">
+              ${Format.escapeHtml(s.name)} (${s.duration_minutes}m)
+            </label>
+            <span class="badge badge-secondary">${Format.currency(s.price)}</span>
+          </div>
+        `).join('');
+      } catch (e) {}
+
+      openModal('newAppointmentModal');
+    }
+
+    document.getElementById('newAppointmentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const customer_id = document.getElementById('apptCustomerSelect').value;
+      const appointment_date = document.getElementById('apptDateInput').value;
+      const appointment_time = document.getElementById('apptTimeInput').value;
+      const is_walk_in = document.getElementById('apptWalkInCheck').checked;
+      const notes = document.getElementById('apptNotesInput').value.trim();
+
+      const selectedServices = Array.from(document.querySelectorAll('input[name="serviceCheckbox"]:checked')).map(cb => parseInt(cb.value, 10));
+
+      if (selectedServices.length === 0) {
+        Alert.error('Please select at least one optical service.');
+        return;
+      }
+
+      try {
+        const res = await API.post('/api/appointments', {
+          customer_id,
+          appointment_date,
+          appointment_time,
+          is_walk_in,
+          service_ids: selectedServices,
+          notes
+        });
+
+        if (res.success) {
+          Alert.success(`Appointment ${res.data.appointment_code} booked successfully.`);
+          closeModal('newAppointmentModal');
+          loadAppointments();
+        }
+      } catch (err) {
+        Alert.error(err.message, 'Booking Failed');
+      }
+    });
+
+    function openManageModal(id) {
+      const appt = activeAppointments.find(a => a.id === id);
+      if (!appt) return;
+
+      document.getElementById('manageApptId').value = appt.id;
+      document.getElementById('manageApptCode').textContent = appt.appointment_code;
+      document.getElementById('manageStatusSelect').value = appt.status;
+
+      const resBox = document.getElementById('rescheduleAlertBox');
+      if (appt.reschedule_requested_date) {
+        resBox.classList.remove('d-none');
+        document.getElementById('rescheduleDetailsText').innerHTML = `
+          New Date: <strong>${Format.date(appt.reschedule_requested_date)}</strong> at <strong>${Format.time(appt.reschedule_requested_time)}</strong><br>
+          Reason: <em>"${Format.escapeHtml(appt.reschedule_reason || 'None')}"</em>
+        `;
+      } else {
+        resBox.classList.add('d-none');
+      }
+
+      openModal('manageModal');
+    }
+
+    async function saveStatusUpdate() {
+      const id = document.getElementById('manageApptId').value;
+      const status = document.getElementById('manageStatusSelect').value;
+
+      try {
+        await API.patch(`/api/appointments/${id}/status`, { status });
+        Alert.success('Status updated.');
+        closeModal('manageModal');
+        loadAppointments();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    }
+
+    async function approveRescheduleAction() {
+      const id = document.getElementById('manageApptId').value;
+      try {
+        await API.post(`/api/appointments/${id}/approve-reschedule`);
+        Alert.success('Reschedule request approved!');
+        closeModal('manageModal');
+        loadAppointments();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    }
+
+    async function applyDirectReschedule() {
+      const id = document.getElementById('manageApptId').value;
+      const requested_date = document.getElementById('directNewDate').value;
+      const requested_time = document.getElementById('directNewTime').value;
+      const reason = document.getElementById('directRescheduleReason').value || 'Admin schedule optimization';
+
+      if (!requested_date || !requested_time) {
+        Alert.error('Please specify both new date and time.');
+        return;
+      }
+
+      try {
+        await API.post(`/api/appointments/${id}/reschedule`, { requested_date, requested_time, reason });
+        Alert.success('Appointment rescheduled.');
+        closeModal('manageModal');
+        loadAppointments();
+      } catch (err) {
+        Alert.error(err.message);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) {
+        API.get('/api/public/clinic-info')
+          .then((info) => {
+            const limit = parseInt(info?.clinic?.max_daily_appointments, 10) || 10;
+            const el = document.getElementById('enforcedDailyLimitLabel');
+            if (el) el.textContent = `${limit} Active Appointments / Day`;
+          })
+          .catch(() => {});
+        loadAppointments();
+      }
+    });
+  </script>
+</body>
+</html>

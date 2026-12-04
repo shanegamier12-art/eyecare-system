@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EyeCare – Optical & Patient Management</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root {
+      --primary-navy: #123B62;
+      --primary-navy-deep: #0B2742;
+      --secondary-teal: #20A6A1;
+      --secondary-teal-hover: #188B87;
+      --teal-soft: #EAF7F6;
+      --navy-soft: #EEF3F8;
+      --surface-white: #FFFFFF;
+      --canvas-bg: #F5F7FA;
+      --text-primary: #263445;
+      --text-muted: #7B8794;
+      --border-subtle: #E2E8F0;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 4px 12px rgba(18, 59, 98, 0.05);
+      --shadow-md: 0 12px 30px rgba(18, 59, 98, 0.08);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--canvas-bg);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Sticky SaaS Top Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .navbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--primary-navy);
+      font-weight: 700;
+      font-size: 1.18rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary-navy) 0%, #1B5286 100%);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 10px rgba(18, 59, 98, 0.16);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--primary-navy);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1;
+      text-decoration: none;
+      border-radius: 9px;
+      padding: 0.68rem 1.15rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--secondary-teal);
+      color: #FFFFFF;
+      border: 1px solid var(--secondary-teal);
+      box-shadow: 0 2px 6px rgba(32, 166, 161, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--secondary-teal-hover);
+      border-color: var(--secondary-teal-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-secondary:hover {
+      border-color: #CBD5E1;
+      background: #F8FAFC;
+      color: var(--primary-navy);
+    }
+
+    .btn-hero-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-hero-ghost:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Clean SaaS Hero Section */
+    .hero {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(32, 166, 161, 0.2) 0%, transparent 50%),
+        linear-gradient(150deg, var(--primary-navy-deep) 0%, var(--primary-navy) 62%, #164875 100%);
+      color: #FFFFFF;
+      padding: 4.75rem 1.5rem 4.25rem;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #E2F8F7;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 1.25rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34D399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+    }
+
+    .hero-title {
+      margin: 0 0 1rem;
+      font-size: clamp(2.15rem, 4.2vw, 3.2rem);
+      line-height: 1.14;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+    }
+
+    .hero-desc {
+      margin: 0 auto 2rem;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: #CBD9E8;
+      max-width: 640px;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-cta .btn {
+      padding: 0.82rem 1.4rem;
+      font-size: 0.95rem;
+    }
+
+    /* Main Container */
+    .main-wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 4rem;
+      display: grid;
+      gap: 2.25rem;
+    }
+
+    .section-card {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2.25rem;
+      box-shadow: var(--shadow-sm);
+      scroll-margin-top: 86px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.65rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary-navy);
+      letter-spacing: -0.02em;
+    }
+
+    .section-subtitle {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .about-text {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.75;
+      color: var(--text-primary);
+      white-space: pre-line;
+      max-width: 82ch;
+    }
+
+    /* Services Grid (Strictly No Prices) */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .service-card {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.1rem;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .service-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(32, 166, 161, 0.55);
+      box-shadow: var(--shadow-md);
+    }
+
+    .service-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .service-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--teal-soft);
+      color: var(--secondary-teal);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .duration-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--primary-navy);
+      background: var(--navy-soft);
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .service-card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--primary-navy);
+    }
+
+    .service-desc {
+      margin: 0;
+      font-size: 0.91rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .service-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--secondary-teal);
+      text-decoration: none;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .service-action:hover {
+      color: var(--primary-navy);
+    }
+
+    /* Contact Grid – Balanced 2x2 SaaS Layout */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .contact-card {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.4rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .contact-card:hover {
+      border-color: rgba(32, 166, 161, 0.5);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .contact-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--teal-soft);
+      color: var(--secondary-teal);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .contact-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .contact-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .contact-value {
+      display: block;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--primary-navy);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .contact-value a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .contact-value a:hover {
+      color: var(--secondary-teal);
+      text-decoration: underline;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--primary-navy-deep);
+      color: #9FB6CD;
+      padding: 2.5rem 1.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-title {
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 1.02rem;
+      margin: 0 0 0.25rem;
+    }
+
+    .footer-note {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #8BA5BF;
+    }
+
+    .footer-nav {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-nav a {
+      color: #D2E1F0;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .footer-nav a:hover {
+      color: #FFFFFF;
+    }
+
+    @media (max-width: 768px) {
+      .contact-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .navbar-inner {
+        padding: 0.75rem 1rem;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .hero {
+        padding: 3.25rem 1rem 2.75rem;
+      }
+
+      .main-wrap {
+        padding: 2rem 1rem 3rem;
+      }
+
+      .section-card {
+        padding: 1.4rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-badge"><i class="bi bi-eye-fill"></i></span>
+        <span id="clinicName">EyeCare Optical</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#about">About</a>
+        <a href="#services">Services</a>
+        <a href="#contact">Contact Us</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/login.html" class="btn btn-secondary">Login</a>
+        <a href="/register.html" class="btn btn-primary">Book Appointment</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-pill">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="hoursText">Monday – Saturday · 08:00 AM – 05:00 PM</span>
+      </div>
+
+      <h1 id="heroTitle" class="hero-title">EyeCare Optical</h1>
+      <p id="heroDesc" class="hero-desc">
+        Modern optical appointment scheduling, vision checks, prescription records, and eyewear ordering built for
+        clarity, accuracy, and everyday convenience.
+      </p>
+
+      <div class="hero-cta">
+        <a href="/register.html" class="btn btn-primary">
+          <i class="bi bi-calendar2-check"></i>
+          <span>Book Appointment</span>
+        </a>
+        <a href="/login.html" class="btn btn-hero-ghost">
+          <i class="bi bi-box-arrow-in-right"></i>
+          <span>Patient Portal</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-wrap">
+    <section id="about" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title">About Us</h2>
+        <p class="section-subtitle">Patient-first optical scheduling and record management</p>
+      </div>
+      <p id="aboutText" class="about-text">
+        EyeCare delivers organized appointment booking, routine vision checks, accurate optical prescription management,
+        and curated frames, lenses, and eyewear accessories in one streamlined experience.
+      </p>
+    </section>
+
+    <section id="services" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title">Our Services</h2>
+        <p class="section-subtitle">Book any available optical service online</p>
+      </div>
+
+      <div id="servicesGrid" class="services-grid">
+        <article class="service-card">
+          <div>
+            <div class="service-top">
+              <span class="service-icon"><i class="bi bi-eye"></i></span>
+              <span class="duration-pill"><i class="bi bi-clock"></i> 30 mins</span>
+            </div>
+            <h3>Comprehensive Vision Check</h3>
+            <p class="service-desc">Routine visual acuity screening and optical prescription evaluation.</p>
+          </div>
+          <a href="/register.html" class="service-action">
+            <span>Schedule visit</span>
+            <i class="bi bi-arrow-right"></i>
+          </a>
+        </article>
+
+        <article class="service-card">
+          <div>
+            <div class="service-top">
+              <span class="service-icon"><i class="bi bi-eyeglasses"></i></span>
+              <span class="duration-pill"><i class="bi bi-clock"></i> 20 mins</span>
+            </div>
+            <h3>Frame &amp; Lens Consultation</h3>
+            <p class="service-desc">Personalized guidance on frames, lens coatings, and everyday eyewear fit.</p>
+          </div>
+          <a href="/register.html" class="service-action">
+            <span>Schedule visit</span>
+            <i class="bi bi-arrow-right"></i>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title">Contact Us</h2>
+        <p class="section-subtitle">Visit our clinic or reach out during operating hours</p>
+      </div>
+
+      <div id="contactCards" class="contact-grid">
+        <div class="contact-card">
+          <span class="contact-icon"><i class="bi bi-geo-alt-fill"></i></span>
+          <div class="contact-body">
+            <span class="contact-label">Clinic Location</span>
+            <span id="contactLocation" class="contact-value">Clinic Address</span>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <span class="contact-icon"><i class="bi bi-calendar-week-fill"></i></span>
+          <div class="contact-body">
+            <span class="contact-label">Operating Days &amp; Hours</span>
+            <span id="contactSchedule" class="contact-value">Monday – Saturday · 08:00 AM – 05:00 PM</span>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <span class="contact-icon"><i class="bi bi-telephone-fill"></i></span>
+          <div class="contact-body">
+            <span class="contact-label">Contact Number</span>
+            <span id="contactPhone" class="contact-value">Not set</span>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <span class="contact-icon"><i class="bi bi-envelope-fill"></i></span>
+          <div class="contact-body">
+            <span class="contact-label">Email Address</span>
+            <span id="contactEmail" class="contact-value">Not set</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <p id="footerClinicName" class="footer-title">EyeCare Optical</p>
+        <p class="footer-note">Optical Appointment &amp; Patient Management System · &copy; 2026 EyeCare</p>
+      </div>
+      <div class="footer-nav">
+        <a href="#about">About</a>
+        <a href="#services">Services</a>
+        <a href="#contact">Contact Us</a>
+        <a href="/login.html">Login</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatTime12h(timeStr) {
+      if (!timeStr) return '';
+      const parts = String(timeStr).trim().split(':');
+      if (parts.length < 2) return String(timeStr);
+      const hour = Number(parts[0]);
+      const minute = parts[1].slice(0, 2);
+      if (Number.isNaN(hour)) return String(timeStr);
+      const period = hour >= 12 ? 'PM' : 'AM';
+      const h12 = hour % 12 === 0 ? 12 : hour % 12;
+      return `${String(h12).padStart(2, '0')}:${minute} ${period}`;
+    }
+
+    async function loadClinicInfo() {
+      try {
+        const res = await fetch('/api/public/clinic-info', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.success) return;
+
+        const c = data.clinic || {};
+        const clinicName = c.clinic_name || 'EyeCare Optical';
+        const openDays = c.open_days || 'Monday – Saturday';
+        const openTime = formatTime12h(c.open_time || '08:00');
+        const closeTime = formatTime12h(c.close_time || '17:00');
+        const scheduleLabel = `${openDays}${openTime && closeTime ? ` · ${openTime} – ${closeTime}` : ''}`;
+
+        document.title = `${clinicName} – Optical & Patient Management`;
+        document.getElementById('clinicName').textContent = clinicName;
+        document.getElementById('heroTitle').textContent = clinicName;
+        document.getElementById('footerClinicName').textContent = clinicName;
+
+        if (c.hero_description) {
+          document.getElementById('heroDesc').textContent = c.hero_description;
+        }
+
+        document.getElementById('hoursText').textContent = scheduleLabel;
+        document.getElementById('contactSchedule').textContent = scheduleLabel;
+
+        if (c.about_text) {
+          document.getElementById('aboutText').textContent = c.about_text;
+        }
+        if (c.location) {
+          document.getElementById('contactLocation').textContent = c.location;
+        }
+        if (c.contact_number) {
+          const phoneEl = document.getElementById('contactPhone');
+          const cleanPhone = String(c.contact_number).replace(/[^+\d]/g, '');
+          phoneEl.innerHTML = cleanPhone
+            ? `<a href="tel:${escapeHtml(cleanPhone)}">${escapeHtml(c.contact_number)}</a>`
+            : escapeHtml(c.contact_number);
+        }
+        if (c.contact_email) {
+          const emailEl = document.getElementById('contactEmail');
+          emailEl.innerHTML = `<a href="mailto:${escapeHtml(c.contact_email)}">${escapeHtml(c.contact_email)}</a>`;
+        }
+
+        const services = Array.isArray(data.services) ? data.services : [];
+        if (services.length > 0) {
+          const grid = document.getElementById('servicesGrid');
+          grid.innerHTML = services.map((s) => {
+            const name = escapeHtml(s.name || s.service_name || 'Optical Service');
+            const desc = escapeHtml(s.description || 'Available upon appointment.');
+            const rawDuration = s.duration ?? s.duration_minutes ?? '';
+            const durationText = rawDuration !== ''
+              ? (String(rawDuration).toLowerCase().includes('min') ? escapeHtml(rawDuration) : `${escapeHtml(rawDuration)} mins`)
+              : 'By appointment';
+
+            return `
+              <article class="service-card">
+                <div>
+                  <div class="service-top">
+                    <span class="service-icon"><i class="bi bi-eyeglasses"></i></span>
+                    <span class="duration-pill"><i class="bi bi-clock"></i> ${durationText}</span>
+                  </div>
+                  <h3>${name}</h3>
+                  <p class="service-desc">${desc}</p>
+                </div>
+                <a href="/register.html" class="service-action">
+                  <span>Schedule visit</span>
+                  <i class="bi bi-arrow-right"></i>
+                </a>
+              </article>
+            `;
+          }).join('');
+        }
+      } catch (err) {
+        console.error('Failed to load clinic info:', err);
+      }
+    }
+
+    loadClinicInfo();
+  </script>
+</body>
+
+</html>

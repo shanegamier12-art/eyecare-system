@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products &amp; Optical Shop – EyeCare Patient Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .portal-sidebar { background-color: #0e2f50; }
+    .shop-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .shop-layout { grid-template-columns: 1fr; }
+    }
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1rem;
+    }
+    .product-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .product-card-img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #E2E8F0;
+      background: #F5F7FA;
+    }
+    .cart-panel {
+      position: sticky;
+      top: 80px;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #portalOrderReceipt, #portalOrderReceipt * { visibility: visible; }
+      #portalOrderReceipt {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 1.5cm;
+        background: #fff;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar portal-sidebar no-print">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>Patient Portal</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/portal/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Overview</span></a></li>
+        <li class="nav-item"><a href="/portal/appointments.html" class="nav-link"><i class="bi bi-calendar2-plus"></i><span>My Appointments</span></a></li>
+        <li class="nav-item"><a href="/portal/records.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions &amp; Exams</span></a></li>
+        <li class="nav-item"><a href="/portal/products.html" class="nav-link active"><i class="bi bi-shop"></i><span>Products / Shop</span></a></li>
+        <li class="nav-item"><a href="/portal/orders.html" class="nav-link"><i class="bi bi-bag-check"></i><span>My Optical Orders</span></a></li>
+        <li class="nav-item"><a href="/portal/profile.html" class="nav-link"><i class="bi bi-person-circle"></i><span>Profile &amp; Settings</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <div>Welcome, <span class="user-display-name">Patient</span></div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar no-print">
+        <div class="topbar-left">
+          <h2 class="page-title">Optical Product Catalog</h2>
+        </div>
+        <div class="topbar-right">
+          <a href="/portal/orders.html" class="btn btn-sm btn-outline">
+            <i class="bi bi-receipt"></i> My Orders
+          </a>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content no-print">
+        <!-- Filter Bar -->
+        <div class="card" style="padding: 1rem;">
+          <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 0.75rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="shopSearch">Search Eyewear &amp; Care</label>
+              <input type="text" id="shopSearch" class="form-control" placeholder="Search by product name, brand, or category...">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="shopCategory">Category</label>
+              <select id="shopCategory" class="form-select">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="loadCatalog()">
+              <i class="bi bi-search"></i> Filter
+            </button>
+          </div>
+        </div>
+
+        <div class="shop-layout">
+          <!-- Products Grid -->
+          <div>
+            <div id="catalogGrid" class="products-grid">
+              <div class="card text-center text-muted p-4">Loading optical products...</div>
+            </div>
+          </div>
+
+          <!-- Order Summary / Cart -->
+          <aside class="card cart-panel">
+            <div class="card-header">
+              <h4><i class="bi bi-cart3"></i> Order Summary</h4>
+              <span class="badge badge-primary" id="cartCountBadge">0 items</span>
+            </div>
+            <div id="cartItemsList" style="margin-bottom: 1rem;">
+              <div class="text-muted small text-center p-3">Your order list is empty. Add products from the catalog.</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="orderPickupDate">Preferred Pickup Date (Optional)</label>
+              <input type="date" id="orderPickupDate" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="orderNotes">Order Notes (Optional)</label>
+              <textarea id="orderNotes" class="form-control" rows="2" placeholder="Lens preferences, frame notes..."></textarea>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border-color);padding-top:0.75rem;margin-bottom:1rem;">
+              <span class="fw-bold">Total Amount</span>
+              <strong id="cartTotalDisplay" style="font-size:1.25rem;color:var(--primary-navy);">₱0.00</strong>
+            </div>
+            <button type="button" class="btn btn-primary" style="width:100%;" id="placeOrderBtn" onclick="placePortalOrder()">
+              <i class="bi bi-check2-circle"></i> Place Order
+            </button>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Digital Receipt Modal -->
+  <div class="modal-backdrop" id="portalReceiptModal">
+    <div class="modal-dialog" style="max-width: 640px;">
+      <div class="modal-header no-print">
+        <h4>Digital Order Receipt</h4>
+        <div style="display:flex;gap:0.5rem;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print / Save PDF Receipt
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('portalReceiptModal')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="portalReceiptContent"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let catalogProducts = [];
+    let cart = [];
+    let clinicInfo = { clinic_name: 'EyeCare Optical', contact_number: '', contact_email: '', location: '' };
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    async function loadClinicMeta() {
+      try {
+        const res = await API.get('/api/public/clinic-info');
+        if (res.success && res.clinic) clinicInfo = res.clinic;
+      } catch (_) {}
+    }
+
+    async function loadCategories() {
+      try {
+        const res = await API.get('/api/categories');
+        const sel = document.getElementById('shopCategory');
+        sel.innerHTML = '<option value="">All Categories</option>' +
+          (res.data || []).map(c => `<option value="${c.id}">${Format.escapeHtml(c.name)}</option>`).join('');
+      } catch (_) {}
+    }
+
+    async function loadCatalog() {
+      const search = document.getElementById('shopSearch').value.trim();
+      const category_id = document.getElementById('shopCategory').value;
+      try {
+        const res = await API.get('/api/portal/products', { search, category_id });
+        catalogProducts = Array.isArray(res) ? res : (res.data || res.products || []);
+        renderCatalog();
+      } catch (err) {
+        document.getElementById('catalogGrid').innerHTML = `<div class="card text-danger p-4">${Format.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('catalogGrid');
+      if (catalogProducts.length === 0) {
+        grid.innerHTML = '<div class="card text-center text-muted p-4" style="grid-column:1/-1;">No optical products available right now.</div>';
+        return;
+      }
+
+      grid.innerHTML = catalogProducts.map(p => {
+        const outOfStock = p.stock_quantity <= 0;
+        const imgUrl = Format.escapeHtml(Format.productImageUrl(p.image_url || p.image_path));
+        return `
+          <div class="product-card">
+            <div>
+              <img src="${imgUrl}" alt="${Format.escapeHtml(p.name)}" class="product-card-img" onerror="this.onerror=null;this.src='/img/product-placeholder.svg';">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.65rem;">
+                <span class="badge badge-primary">${Format.escapeHtml(p.category)}</span>
+                <span class="badge ${outOfStock ? 'badge-danger' : 'badge-success'}">${outOfStock ? 'Out of Stock' : `${p.stock_quantity} left`}</span>
+              </div>
+              <h5 style="margin:0.5rem 0 0.2rem 0;color:var(--primary-navy);">${Format.escapeHtml(p.name)}</h5>
+              ${p.brand ? `<div class="small text-muted">${Format.escapeHtml(p.brand)}</div>` : ''}
+              <p class="small text-muted" style="margin:0.35rem 0 0 0;">${Format.escapeHtml(p.description || '')}</p>
+            </div>
+            <div>
+              <div style="font-size:1.15rem;font-weight:700;color:var(--primary-navy);margin-bottom:0.5rem;">${Format.currency(p.price)}</div>
+              <div style="display:flex;gap:0.5rem;align-items:center;">
+                <input type="number" id="qty-${p.id}" class="form-control" min="1" max="${Math.max(1, p.stock_quantity)}" value="1" style="width:72px;" ${outOfStock ? 'disabled' : ''}>
+                <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" ${outOfStock ? 'disabled' : ''} onclick="addToCart(${p.id})">
+                  <i class="bi bi-cart-plus"></i> Add
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(productId) {
+      const prod = catalogProducts.find(p => p.id === productId);
+      if (!prod || prod.stock_quantity <= 0) return;
+      const qtyInput = document.getElementById(`qty-${productId}`);
+      const qty = Math.max(1, parseInt(qtyInput?.value, 10) || 1);
+
+      const existing = cart.find(c => c.product_id === productId);
+      const nextQty = (existing ? existing.quantity : 0) + qty;
+      if (nextQty > prod.stock_quantity) {
+        Alert.error(`Only ${prod.stock_quantity} unit(s) available for ${prod.name}.`);
+        return;
+      }
+
+      if (existing) {
+        existing.quantity = nextQty;
+      } else {
+        cart.push({
+          product_id: prod.id,
+          name: prod.name,
+          price: parseFloat(prod.price),
+          image_url: Format.productImageUrl(prod.image_url || prod.image_path),
+          quantity: qty
+        });
+      }
+      renderCart();
+    }
+
+    function removeFromCart(productId) {
+      cart = cart.filter(c => c.product_id !== productId);
+      renderCart();
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cartItemsList');
+      const totalItems = cart.reduce((sum, i) => sum + i.quantity, 0);
+      const totalAmount = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+      document.getElementById('cartCountBadge').textContent = `${totalItems} item(s)`;
+      document.getElementById('cartTotalDisplay').textContent = Format.currency(totalAmount);
+
+      if (cart.length === 0) {
+        list.innerHTML = '<div class="text-muted small text-center p-3">Your order list is empty. Add products from the catalog.</div>';
+        return;
+      }
+
+      list.innerHTML = cart.map(item => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border-color);">
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            ${Format.productThumb(item.image_url, item.name, 34)}
+            <div>
+              <div class="small" style="font-weight:600;">${Format.escapeHtml(item.name)}</div>
+              <div class="small text-muted">${item.quantity} &times; ${Format.currency(item.price)}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.4rem;">
+            <strong class="small">${Format.currency(item.price * item.quantity)}</strong>
+            <button type="button" class="btn btn-sm btn-outline text-danger" onclick="removeFromCart(${item.product_id})">&times;</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showDigitalReceipt(o) {
+      const contactLine = [clinicInfo.location, clinicInfo.contact_number, clinicInfo.contact_email].filter(Boolean).join(' • ');
+      document.getElementById('portalReceiptContent').innerHTML = `
+        <div id="portalOrderReceipt" style="background:#fff;border:1px solid var(--border-color);border-radius:8px;padding:1.5rem;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--primary-navy);padding-bottom:0.75rem;margin-bottom:1rem;">
+            <div>
+              <h3 style="margin:0;color:var(--primary-navy);">${Format.escapeHtml(clinicInfo.clinic_name || 'EyeCare Optical')}</h3>
+              <small class="text-muted">${Format.escapeHtml(contactLine || 'Official Optical Order Receipt')}</small>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge badge-primary">${Format.escapeHtml(o.order_code)}</span>
+              <br><small class="text-muted">${Format.dateTime(o.created_at || o.order_date)}</small>
+            </div>
+          </div>
+
+          <div style="font-size:0.85rem;margin-bottom:1rem;">
+            <strong>Customer:</strong> ${Format.escapeHtml(o.first_name || '')} ${Format.escapeHtml(o.last_name || '')} (${Format.escapeHtml(o.customer_code || '')})<br>
+            ${o.pickup_date ? `<strong>Preferred Pickup:</strong> ${Format.date(o.pickup_date)}<br>` : ''}
+          </div>
+
+          <table class="table" style="font-size:0.85rem;margin-bottom:1rem;">
+            <thead>
+              <tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr>
+            </thead>
+            <tbody>
+              ${(o.items || []).map(it => `
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                      ${Format.productThumb(it.image_path, it.product_name, 32)}
+                      <strong>${Format.escapeHtml(it.product_name)}</strong>
+                    </div>
+                  </td>
+                  <td>${it.quantity}</td>
+                  <td>${Format.currency(it.unit_price)}</td>
+                  <td><strong>${Format.currency(it.line_total)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div style="text-align:right;border-top:1px solid var(--border-color);padding-top:0.75rem;">
+            <div style="font-size:1.2rem;font-weight:700;color:var(--primary-navy);">Total: ${Format.currency(o.total_amount)}</div>
+            <div style="margin-top:0.5rem;">
+              Order Status: ${Format.statusBadge(o.order_status)} | Payment Status: ${Format.statusBadge(o.payment_status)}
+            </div>
+          </div>
+        </div>
+      `;
+      openModal('portalReceiptModal');
+    }
+
+    async function placePortalOrder() {
+      if (cart.length === 0) {
+        Alert.error('Please add at least one product to your order.');
+        return;
+      }
+
+      const btn = document.getElementById('placeOrderBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Placing Order...';
+
+      try {
+        const res = await API.post('/api/portal/orders', {
+          items: cart.map(c => ({ product_id: c.product_id, quantity: c.quantity })),
+          pickup_date: document.getElementById('orderPickupDate').value || null,
+          notes: document.getElementById('orderNotes').value.trim()
+        });
+        cart = [];
+        document.getElementById('orderNotes').value = '';
+        document.getElementById('orderPickupDate').value = '';
+        renderCart();
+        await loadCatalog();
+        showDigitalReceipt(res.data);
+      } catch (err) {
+        Alert.error(err.message || 'Could not place order.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check2-circle"></i> Place Order';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('CUSTOMER');
+      if (user) {
+        await Promise.all([loadClinicMeta(), loadCategories(), loadCatalog()]);
+      }
+    });
+  </script>
+</body>
+</html>

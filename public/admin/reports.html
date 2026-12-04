@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics &amp; Reports – EyeCare Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .report-filter-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 0.75rem;
+      align-items: end;
+    }
+    @media (max-width: 768px) {
+      .report-filter-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+    .export-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .report-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 992px) {
+      .report-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media print {
+      .no-print, .app-sidebar, .app-topbar {
+        display: none !important;
+      }
+      .app-main {
+        margin-left: 0 !important;
+      }
+      .page-content {
+        padding: 0.5cm !important;
+      }
+      .card {
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar no-print">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products &amp; Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders &amp; Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link active"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar no-print">
+        <div class="topbar-left">
+          <h2 class="page-title">Clinic Statistics &amp; Downloadable Reports</h2>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print / Save PDF
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Date Filter & Export Actions -->
+        <div class="card no-print">
+          <div class="card-header">
+            <h4>Filter Period &amp; Download Exports</h4>
+            <span class="text-muted small" id="reportScopeLabel">All-Time Metrics</span>
+          </div>
+          <div class="report-filter-bar" style="margin-bottom: 1rem;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="reportStartDate">From Date</label>
+              <input type="date" id="reportStartDate" class="form-control">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="reportEndDate">To Date</label>
+              <input type="date" id="reportEndDate" class="form-control">
+            </div>
+            <button type="button" class="btn btn-primary" onclick="loadReports()">
+              <i class="bi bi-funnel"></i> Apply Filter
+            </button>
+            <button type="button" class="btn btn-outline" onclick="resetReportDates()">
+              <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </button>
+          </div>
+          <div class="export-toolbar">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="exportSummaryCsv()">
+              <i class="bi bi-filetype-csv"></i> Download Summary CSV
+            </button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="exportOrdersCsv()">
+              <i class="bi bi-download"></i> Download Orders CSV
+            </button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="exportAppointmentsCsv()">
+              <i class="bi bi-download"></i> Download Appointments CSV
+            </button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="exportInventoryCsv()">
+              <i class="bi bi-download"></i> Download Inventory CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Print Heading -->
+        <div style="margin-bottom: 1rem;">
+          <h3 style="margin: 0;">EyeCare Optical Performance &amp; Operations Report</h3>
+          <div class="small text-muted" id="reportPrintSubtitle">Live PostgreSQL metrics</div>
+        </div>
+
+        <!-- KPI Summary Grid -->
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Paid Order Revenue</h5>
+              <div class="metric-value" id="kpiPaidRevenue">₱0.00</div>
+            </div>
+            <div class="metric-icon" style="background-color: #f0fff4; color: #38a169;"><i class="bi bi-cash-stack"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Unpaid / Balance</h5>
+              <div class="metric-value" id="kpiUnpaidBalance">₱0.00</div>
+            </div>
+            <div class="metric-icon" style="background-color: #fffaf0; color: #dd6b20;"><i class="bi bi-wallet2"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Total Appointments</h5>
+              <div class="metric-value" id="kpiTotalAppts">0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-calendar2-check"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Completed / Cancelled</h5>
+              <div class="metric-value" id="kpiCompCanc">0 / 0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-check2-all"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Exams &amp; Prescriptions</h5>
+              <div class="metric-value" id="kpiExamsRx">0 / 0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Registered Customers</h5>
+              <div class="metric-value" id="kpiTotalCust">0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-people"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Total Orders</h5>
+              <div class="metric-value" id="kpiTotalOrders">0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-bag-check"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Inventory Value (Low)</h5>
+              <div class="metric-value" id="kpiInvSummary">₱0.00</div>
+            </div>
+            <div class="metric-icon" style="background-color: #fff5f5; color: #e53e3e;"><i class="bi bi-box-seam"></i></div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="report-two-col">
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <h4>Top Optical Services (Bookings)</h4>
+              <span class="text-muted small">Non-cancelled appointments</span>
+            </div>
+            <div style="height: 240px; position: relative;">
+              <canvas id="servicesChart"></canvas>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <h4>Appointment Status Breakdown</h4>
+              <span class="text-muted small">Selected period</span>
+            </div>
+            <div style="height: 240px; position: relative;">
+              <canvas id="apptStatusReportChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Services & Top Selling Products -->
+        <div class="report-two-col">
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <h4>Optical Services Summary</h4>
+              <span class="text-muted small" id="servicesCountLabel">0 services</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr><th>Service Name</th><th>Bookings</th><th>Estimated Value</th></tr>
+                </thead>
+                <tbody id="topServicesBody">
+                  <tr><td colspan="3" class="text-center text-muted">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <h4>Top Selling Products</h4>
+              <span class="text-muted small" id="topProductsCountLabel">0 items</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr><th>Product</th><th>Sold</th><th>Sales</th><th>Stock</th></tr>
+                </thead>
+                <tbody id="topProductsBody">
+                  <tr><td colspan="4" class="text-center text-muted">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Orders Report Table -->
+        <div class="card">
+          <div class="card-header">
+            <h4>Orders &amp; Revenue Breakdown</h4>
+            <span class="text-muted small" id="ordersReportCountLabel">0 orders</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Order Code</th>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ordersReportBody">
+                <tr><td colspan="6" class="text-center text-muted">Loading orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let reportCache = null;
+    let servicesChartInst = null;
+    let statusChartInst = null;
+
+    function csvCell(value) {
+      const str = value === null || value === undefined ? '' : String(value);
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function downloadCsv(filename, headers, rows) {
+      const lines = [
+        headers.map(csvCell).join(','),
+        ...rows.map(row => row.map(csvCell).join(','))
+      ];
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetReportDates() {
+      document.getElementById('reportStartDate').value = '';
+      document.getElementById('reportEndDate').value = '';
+      loadReports();
+    }
+
+    async function loadReports() {
+      const start_date = document.getElementById('reportStartDate').value;
+      const end_date = document.getElementById('reportEndDate').value;
+
+      try {
+        const res = await API.get('/api/admin/reports', { start_date, end_date });
+        reportCache = res;
+        const s = res.summary || {};
+
+        const scopeText = (start_date || end_date)
+          ? `Period: ${start_date || 'Beginning'} to ${end_date || 'Present'}`
+          : 'All-Time Metrics';
+        document.getElementById('reportScopeLabel').textContent = scopeText;
+        document.getElementById('reportPrintSubtitle').textContent = `${scopeText} • Generated ${Format.dateTime(new Date().toISOString())}`;
+
+        document.getElementById('kpiPaidRevenue').textContent = Format.currency(s.paid_revenue);
+        document.getElementById('kpiUnpaidBalance').textContent = Format.currency(s.unpaid_balance);
+        document.getElementById('kpiTotalAppts').textContent = s.total_appointments || 0;
+        document.getElementById('kpiCompCanc').textContent = `${s.completed_appointments || 0} / ${s.cancelled_appointments || 0}`;
+        document.getElementById('kpiExamsRx').textContent = `${s.total_examinations || 0} / ${s.total_prescriptions || 0}`;
+        document.getElementById('kpiTotalCust').textContent = s.total_customers || 0;
+        document.getElementById('kpiTotalOrders').textContent = s.total_orders || 0;
+        document.getElementById('kpiInvSummary').textContent = `${Format.currency(s.total_inventory_value)} (${s.low_stock_count || 0} low)`;
+
+        // Render Top Services Chart
+        const srvLabels = (res.topServices || []).map(x => x.service_name);
+        const srvCounts = (res.topServices || []).map(x => x.booking_count);
+        if (servicesChartInst) servicesChartInst.destroy();
+        servicesChartInst = new Chart(document.getElementById('servicesChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: srvLabels.length ? srvLabels : ['No Bookings'],
+            datasets: [{
+              label: 'Bookings',
+              data: srvCounts.length ? srvCounts : [0],
+              backgroundColor: '#20A6A1',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+          }
+        });
+
+        // Render Status Doughnut Chart
+        const stLabels = (res.appointmentsByStatus || []).map(x => x.status);
+        const stCounts = (res.appointmentsByStatus || []).map(x => x.count);
+        if (statusChartInst) statusChartInst.destroy();
+        statusChartInst = new Chart(document.getElementById('apptStatusReportChart').getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: stLabels.length ? stLabels : ['No Appointments'],
+            datasets: [{
+              data: stCounts.length ? stCounts : [1],
+              backgroundColor: ['#123B62', '#20A6A1', '#38A169', '#D69E2E', '#E53E3E', '#7B8794']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+
+        // Top Services Table
+        document.getElementById('servicesCountLabel').textContent = `${(res.topServices || []).length} services`;
+        const srvBody = document.getElementById('topServicesBody');
+        srvBody.innerHTML = (res.topServices || []).length === 0
+          ? '<tr><td colspan="3" class="text-center text-muted p-3">No service bookings in this range.</td></tr>'
+          : res.topServices.map(sv => `
+              <tr>
+                <td><strong>${Format.escapeHtml(sv.service_name)}</strong></td>
+                <td>${sv.booking_count}</td>
+                <td><strong>${Format.currency(sv.total_amount)}</strong></td>
+              </tr>
+            `).join('');
+
+        // Top Products Table
+        document.getElementById('topProductsCountLabel').textContent = `${(res.topProducts || []).length} products`;
+        const prodBody = document.getElementById('topProductsBody');
+        prodBody.innerHTML = (res.topProducts || []).length === 0
+          ? '<tr><td colspan="4" class="text-center text-muted p-3">No product sales recorded in this range.</td></tr>'
+          : res.topProducts.map(pr => `
+              <tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:0.5rem;">
+                    ${Format.productThumb(pr.image_path, pr.product_name, 34)}
+                    <div>
+                      <strong>${Format.escapeHtml(pr.product_name)}</strong>
+                      <br><small class="text-muted">${Format.escapeHtml(pr.sku)}</small>
+                    </div>
+                  </div>
+                </td>
+                <td><strong>${pr.units_sold}</strong></td>
+                <td><strong>${Format.currency(pr.total_sales)}</strong></td>
+                <td><small>${pr.stock_quantity} left</small></td>
+              </tr>
+            `).join('');
+
+        // Orders Table
+        document.getElementById('ordersReportCountLabel').textContent = `${(res.orders || []).length} orders`;
+        const ordBody = document.getElementById('ordersReportBody');
+        ordBody.innerHTML = (res.orders || []).length === 0
+          ? '<tr><td colspan="6" class="text-center text-muted p-3">No orders recorded in this range.</td></tr>'
+          : res.orders.map(o => `
+              <tr>
+                <td><strong>${Format.escapeHtml(o.order_code)}</strong></td>
+                <td>${Format.date(o.order_date)}</td>
+                <td>${Format.escapeHtml(o.first_name)} ${Format.escapeHtml(o.last_name)} <small class="text-muted">(${Format.escapeHtml(o.customer_code)})</small></td>
+                <td><strong>${Format.currency(o.total_amount)}</strong></td>
+                <td>${Format.statusBadge(o.payment_status)}</td>
+                <td>${Format.statusBadge(o.order_status)}</td>
+              </tr>
+            `).join('');
+      } catch (err) {
+        console.error('Failed to load reports:', err);
+        Alert.error(err.message || 'Could not load statistics and reports.');
+      }
+    }
+
+    function exportSummaryCsv() {
+      if (!reportCache) return;
+      const s = reportCache.summary;
+      const rows = [
+        ['Total Registered Customers', s.total_customers],
+        ['New Customers (In Period)', s.new_customers],
+        ['Total Appointments', s.total_appointments],
+        ['Active Appointments', s.active_appointments],
+        ['Completed Appointments', s.completed_appointments],
+        ['Cancelled/Rejected/No-Show Appointments', s.cancelled_appointments],
+        ['Total Eye Examinations', s.total_examinations],
+        ['Total Prescriptions Issued', s.total_prescriptions],
+        ['Total Orders', s.total_orders],
+        ['Paid Revenue (PHP)', Number(s.paid_revenue || 0).toFixed(2)],
+        ['Unpaid / Balance (PHP)', Number(s.unpaid_balance || 0).toFixed(2)],
+        ['Gross Non-Cancelled Order Value (PHP)', Number(s.gross_order_value || 0).toFixed(2)],
+        ['Total Inventory Units', s.total_inventory_units],
+        ['Total Inventory Value (PHP)', Number(s.total_inventory_value || 0).toFixed(2)],
+        ['Low Stock Products Count', s.low_stock_count]
+      ];
+      downloadCsv(`eyecare-summary-report-${new Date().toISOString().slice(0, 10)}.csv`, ['Metric', 'Value'], rows);
+    }
+
+    function exportOrdersCsv() {
+      if (!reportCache) return;
+      const rows = (reportCache.orders || []).map(o => [
+        o.order_code,
+        o.order_date ? String(o.order_date).slice(0, 10) : '',
+        o.pickup_date ? String(o.pickup_date).slice(0, 10) : '',
+        o.customer_code,
+        `${o.first_name} ${o.last_name}`,
+        Number(o.subtotal || 0).toFixed(2),
+        Number(o.discount_amount || 0).toFixed(2),
+        Number(o.total_amount || 0).toFixed(2),
+        o.payment_status,
+        o.order_status
+      ]);
+      downloadCsv(
+        `eyecare-orders-report-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Order Code', 'Order Date', 'Pickup Date', 'Customer Code', 'Customer Name', 'Subtotal', 'Discount', 'Total Amount', 'Payment Status', 'Order Status'],
+        rows
+      );
+    }
+
+    function exportAppointmentsCsv() {
+      if (!reportCache) return;
+      const rows = (reportCache.appointments || []).map(a => [
+        a.appointment_code,
+        a.appointment_date ? String(a.appointment_date).slice(0, 10) : '',
+        a.appointment_time || '',
+        a.customer_code,
+        `${a.first_name} ${a.last_name}`,
+        a.services_list || '',
+        a.is_walk_in ? 'Yes' : 'No',
+        a.status
+      ]);
+      downloadCsv(
+        `eyecare-appointments-report-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Appointment Code', 'Date', 'Time', 'Customer Code', 'Patient Name', 'Services', 'Walk-In', 'Status'],
+        rows
+      );
+    }
+
+    function exportInventoryCsv() {
+      if (!reportCache) return;
+      const rows = (reportCache.inventory || []).map(p => [
+        p.sku,
+        p.name,
+        p.brand || '',
+        p.category_name,
+        Number(p.unit_price || 0).toFixed(2),
+        p.stock_quantity,
+        p.reorder_level,
+        Number(p.stock_value || 0).toFixed(2),
+        Number(p.stock_quantity) <= Number(p.reorder_level) ? 'Low Stock' : 'In Stock'
+      ]);
+      downloadCsv(
+        `eyecare-inventory-report-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['SKU', 'Product Name', 'Brand', 'Category', 'Unit Price', 'Stock Quantity', 'Reorder Level', 'Stock Value', 'Stock Status'],
+        rows
+      );
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) loadReports();
+    });
+  </script>
+</body>
+</html>

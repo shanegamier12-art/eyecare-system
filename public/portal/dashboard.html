@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Portal – EyeCare Optical</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .portal-sidebar {
+      background-color: #0e2f50;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar portal-sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>Patient Portal</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/portal/dashboard.html" class="nav-link active"><i class="bi bi-speedometer2"></i><span>Overview</span></a></li>
+        <li class="nav-item"><a href="/portal/appointments.html" class="nav-link"><i class="bi bi-calendar2-plus"></i><span>My Appointments</span></a></li>
+        <li class="nav-item"><a href="/portal/records.html" class="nav-link"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions & Exams</span></a></li>
+        <li class="nav-item"><a href="/portal/products.html" class="nav-link"><i class="bi bi-shop"></i><span>Products / Shop</span></a></li>
+        <li class="nav-item"><a href="/portal/orders.html" class="nav-link"><i class="bi bi-bag-check"></i><span>My Optical Orders</span></a></li>
+        <li class="nav-item"><a href="/portal/profile.html" class="nav-link"><i class="bi bi-person-circle"></i><span>Profile &amp; Settings</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <div>Welcome, <span class="user-display-name">Patient</span></div>
+        <div style="font-size: 0.75rem; color: #a0aec0;">EyeCare Optical Care</div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <h2 class="page-title">Patient Overview</h2>
+        </div>
+        <div class="topbar-right">
+          <!-- Notification Bell -->
+          <div class="notif-wrapper">
+            <button class="notif-btn" id="notifDropdownBtn" onclick="document.getElementById('notifDropdown').classList.toggle('show')">
+              <i class="bi bi-bell"></i>
+              <span class="notif-badge d-none" id="notifBadge">0</span>
+            </button>
+            <div class="notif-dropdown" id="notifDropdown">
+              <div class="notif-header">
+                <span>Notifications</span>
+                <button class="btn btn-sm btn-outline" onclick="markAllNotificationsRead()" style="font-size: 0.7rem;">Mark Read</button>
+              </div>
+              <div class="notif-list" id="notifList">
+                <div class="p-3 text-center text-muted small">Loading...</div>
+              </div>
+            </div>
+          </div>
+
+          <a href="/portal/appointments.html" class="btn btn-secondary btn-sm">
+            <i class="bi bi-calendar-plus"></i> Book Appointment
+          </a>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Overview Stats -->
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Active Appointments</h5>
+              <div class="metric-value" id="userStatActiveAppts">0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-calendar-check"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Optical Prescriptions</h5>
+              <div class="metric-value" id="userStatPrescriptions">0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-file-earmark-medical"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Examinations</h5>
+              <div class="metric-value" id="userStatExams">0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-info">
+              <h5>Eyewear Orders</h5>
+              <div class="metric-value" id="userStatOrders">0</div>
+            </div>
+            <div class="metric-icon"><i class="bi bi-bag"></i></div>
+          </div>
+        </div>
+
+        <!-- Latest Prescription Highlight Card -->
+        <div class="card" id="latestRxCard" style="display: none; background: #fdfdfd; border-color: var(--secondary-teal);">
+          <div class="card-header" style="border-bottom-color: #b2e5e7;">
+            <h4 style="color: var(--primary-navy);"><i class="bi bi-award"></i> Current Active Optical Prescription</h4>
+            <a href="/portal/records.html" class="btn btn-sm btn-outline"><i class="bi bi-printer"></i> Print Rx Document</a>
+          </div>
+          <div id="latestRxBody"></div>
+        </div>
+
+        <!-- Upcoming Appointments & Recent Orders -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+          <!-- Upcoming Appointments -->
+          <div class="card">
+            <div class="card-header">
+              <h4>Upcoming Appointments</h4>
+              <a href="/portal/appointments.html" class="btn btn-sm btn-outline">View All</a>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr><th>Date & Time</th><th>Services</th><th>Status</th></tr>
+                </thead>
+                <tbody id="userApptBody">
+                  <tr><td colspan="3" class="text-center text-muted">Checking appointments...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Recent Orders -->
+          <div class="card">
+            <div class="card-header">
+              <h4>Recent Optical Orders</h4>
+              <a href="/portal/orders.html" class="btn btn-sm btn-outline">View All</a>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr><th>Order Code</th><th>Date</th><th>Total</th><th>Status</th></tr>
+                </thead>
+                <tbody id="userOrdersBody">
+                  <tr><td colspan="4" class="text-center text-muted">Checking orders...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    async function loadCustomerDashboard() {
+      const user = await checkAuth('CUSTOMER');
+      if (!user) return;
+
+      initNotifications();
+
+      try {
+        const res = await API.get('/api/dashboard/customer');
+        const { stats, upcomingAppointments, latestPrescription, recentOrders } = res;
+
+        document.getElementById('userStatActiveAppts').textContent = stats.active_appointments || 0;
+        document.getElementById('userStatPrescriptions').textContent = stats.total_prescriptions || 0;
+        document.getElementById('userStatExams').textContent = stats.total_examinations || 0;
+        document.getElementById('userStatOrders').textContent = stats.total_orders || 0;
+
+        // Render Latest Rx
+        if (latestPrescription) {
+          const rxCard = document.getElementById('latestRxCard');
+          rxCard.style.display = 'block';
+          document.getElementById('latestRxBody').innerHTML = `
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0.75rem; text-align: center; background: #f8fafc; padding: 1rem; border-radius: 6px;">
+              <div><small class="text-muted">Rx Code</small><br><strong>${latestPrescription.prescription_code}</strong></div>
+              <div><small class="text-muted">Issue Date</small><br><strong>${Format.date(latestPrescription.prescription_date)}</strong></div>
+              <div><small class="text-muted">Optometrist</small><br><strong>${latestPrescription.optometrist_name}</strong></div>
+              <div><small class="text-muted">Pupillary Distance</small><br><strong>${latestPrescription.pd_mm || '—'} mm</strong></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.75rem; font-size: 0.85rem;">
+              <div style="background: #fff; border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 4px;">
+                <strong>OD (Right Eye):</strong> SPH: ${latestPrescription.od_sph || '0.00'} | CYL: ${latestPrescription.od_cyl || '—'} | AXIS: ${latestPrescription.od_axis || '—'}
+              </div>
+              <div style="background: #fff; border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 4px;">
+                <strong>OS (Left Eye):</strong> SPH: ${latestPrescription.os_sph || '0.00'} | CYL: ${latestPrescription.os_cyl || '—'} | AXIS: ${latestPrescription.os_axis || '—'}
+              </div>
+            </div>
+          `;
+        }
+
+        // Render Upcoming Appts
+        const apptBody = document.getElementById('userApptBody');
+        if (upcomingAppointments.length === 0) {
+          apptBody.innerHTML = '<tr><td colspan="3" class="text-center text-muted p-3">No upcoming appointments. <a href="/portal/appointments.html">Book now</a></td></tr>';
+        } else {
+          apptBody.innerHTML = upcomingAppointments.map(a => `
+            <tr>
+              <td><strong>${Format.date(a.appointment_date)}</strong><br><small class="text-muted">${Format.time(a.appointment_time)}</small></td>
+              <td><small>${a.services.map(s => s.name).join(', ') || 'General optical'}</small></td>
+              <td>${Format.statusBadge(a.status)}</td>
+            </tr>
+          `).join('');
+        }
+
+        // Render Orders
+        const ordBody = document.getElementById('userOrdersBody');
+        if (recentOrders.length === 0) {
+          ordBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted p-3">No optical orders placed yet.</td></tr>';
+        } else {
+          ordBody.innerHTML = recentOrders.map(o => `
+            <tr>
+              <td><strong>${Format.escapeHtml(o.order_code)}</strong></td>
+              <td>${Format.date(o.order_date)}</td>
+              <td><strong>${Format.currency(o.total_amount)}</strong></td>
+              <td>${Format.statusBadge(o.order_status)}</td>
+            </tr>
+          `).join('');
+        }
+
+      } catch (err) {
+        console.error('Customer dashboard load error:', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadCustomerDashboard);
+  </script>
+</body>
+</html>

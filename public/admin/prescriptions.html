@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Optical Prescriptions – EyeCare</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Printable Optical Rx Sheet Styling */
+    @media print {
+      body * { visibility: hidden; }
+      #printableRxCard, #printableRxCard * { visibility: visible; }
+      #printableRxCard {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 2cm;
+        box-shadow: none;
+        border: none;
+      }
+      .no-print { display: none !important; }
+    }
+    .rx-paper {
+      background: #fff;
+      border: 2px solid var(--primary-navy);
+      border-radius: 8px;
+      padding: 2rem;
+      max-width: 650px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="app-sidebar no-print">
+      <div class="sidebar-brand">
+        <i class="bi bi-eye-fill"></i>
+        <span>EyeCare Optical</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="nav-item"><a href="/admin/dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="/admin/appointments.html" class="nav-link"><i class="bi bi-calendar-check"></i><span>Appointments</span></a></li>
+        <li class="nav-item"><a href="/admin/customers.html" class="nav-link"><i class="bi bi-people"></i><span>Customers</span></a></li>
+        <li class="nav-item"><a href="/admin/examinations.html" class="nav-link"><i class="bi bi-clipboard2-pulse"></i><span>Eye Examinations</span></a></li>
+        <li class="nav-item"><a href="/admin/prescriptions.html" class="nav-link active"><i class="bi bi-file-earmark-medical"></i><span>Prescriptions</span></a></li>
+        <li class="nav-item"><a href="/admin/services.html" class="nav-link"><i class="bi bi-gear-wide-connected"></i><span>Optical Services</span></a></li>
+        <li class="nav-item"><a href="/admin/inventory.html" class="nav-link"><i class="bi bi-box-seam"></i><span>Products & Stock</span></a></li>
+        <li class="nav-item"><a href="/admin/orders.html" class="nav-link"><i class="bi bi-cart3"></i><span>Orders & Sales</span></a></li>
+        <li class="nav-item"><a href="/admin/reports.html" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Statistics &amp; Reports</span></a></li>
+        <li class="nav-item"><a href="/admin/audit.html" class="nav-link"><i class="bi bi-journal-text"></i><span>Activity Logs</span></a></li>
+        <li class="nav-item"><a href="/admin/settings.html" class="nav-link"><i class="bi bi-sliders"></i><span>Settings</span></a></li>
+      </ul>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar no-print">
+        <div class="topbar-left">
+          <h2 class="page-title">Optical Prescriptions (Rx)</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openNewRxModal()">
+            <i class="bi bi-plus-lg"></i> Issue Prescription
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Prescriptions Directory -->
+        <div class="card no-print">
+          <div class="card-header">
+            <h4>Prescription Registry</h4>
+            <span class="text-muted small" id="rxCountLabel">0 records</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Rx Code</th>
+                  <th>Patient Name</th>
+                  <th>Date</th>
+                  <th>Optometrist</th>
+                  <th>Right (OD)</th>
+                  <th>Left (OS)</th>
+                  <th>ADD / PD</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rxTableBody">
+                <tr><td colspan="8" class="text-center text-muted">Loading prescriptions...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Prescription Print & View Modal -->
+  <div class="modal-backdrop" id="viewRxModal">
+    <div class="modal-dialog" style="max-width: 720px;">
+      <div class="modal-header no-print">
+        <h4>Optical Prescription Document</h4>
+        <div>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print / Save PDF
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="closeModal('viewRxModal')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="rxPrintContainer">
+        <!-- Rx Document Template -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Issue New Prescription Modal -->
+  <div class="modal-backdrop" id="newRxModal">
+    <div class="modal-dialog" style="max-width: 650px;">
+      <div class="modal-header">
+        <h4>Issue New Optical Prescription</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('newRxModal')">&times;</button>
+      </div>
+      <form id="newRxForm">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Patient *</label>
+              <select id="newRxCustomerSelect" class="form-select" required>
+                <option value="">Choose Patient...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Optometrist Name *</label>
+              <input type="text" id="newRxOptometrist" class="form-control" required value="Dr. Alex Tan, OD">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Prescription Date *</label>
+            <input type="date" id="newRxDate" class="form-control" required>
+          </div>
+
+          <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem;">
+            <div class="rx-grid">
+              <div></div>
+              <div class="rx-cell-header">SPH</div>
+              <div class="rx-cell-header">CYL</div>
+              <div class="rx-cell-header">AXIS</div>
+
+              <div class="rx-eye-label">OD (Right)</div>
+              <div><input type="text" id="rxOdSph" class="form-control form-control-sm" placeholder="-1.50"></div>
+              <div><input type="text" id="rxOdCyl" class="form-control form-control-sm" placeholder="-0.50"></div>
+              <div><input type="text" id="rxOdAxis" class="form-control form-control-sm" placeholder="180"></div>
+
+              <div class="rx-eye-label">OS (Left)</div>
+              <div><input type="text" id="rxOsSph" class="form-control form-control-sm" placeholder="-1.75"></div>
+              <div><input type="text" id="rxOsCyl" class="form-control form-control-sm" placeholder="-0.75"></div>
+              <div><input type="text" id="rxOsAxis" class="form-control form-control-sm" placeholder="90"></div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Reading ADD</label>
+                <input type="text" id="rxAddPower" class="form-control form-control-sm" placeholder="+1.50">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">PD (mm)</label>
+                <input type="text" id="rxPdMm" class="form-control form-control-sm" placeholder="63">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Prescription / Dispensing Instructions</label>
+            <textarea id="rxNotes" class="form-control" rows="2" placeholder="e.g. For general distance and reading wear, single vision lenses."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('newRxModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Issue Prescription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    async function loadPrescriptions() {
+      try {
+        const res = await API.get('/api/prescriptions', { limit: 50 });
+        document.getElementById('rxCountLabel').textContent = `${res.meta.total} prescriptions issued`;
+
+        const tbody = document.getElementById('rxTableBody');
+        if (res.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted p-4">No prescriptions issued yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = res.data.map(p => `
+          <tr>
+            <td><strong>${Format.escapeHtml(p.prescription_code)}</strong></td>
+            <td>
+              <strong>${Format.escapeHtml(p.first_name)} ${Format.escapeHtml(p.last_name)}</strong>
+              <br><small class="text-muted">${Format.escapeHtml(p.customer_code)}</small>
+            </td>
+            <td>${Format.date(p.prescription_date)}</td>
+            <td><small>${Format.escapeHtml(p.optometrist_name)}</small></td>
+            <td><small>SPH: <strong>${p.od_sph || '0.00'}</strong> CYL: ${p.od_cyl || '—'} AX: ${p.od_axis || '—'}</small></td>
+            <td><small>SPH: <strong>${p.os_sph || '0.00'}</strong> CYL: ${p.os_cyl || '—'} AX: ${p.os_axis || '—'}</small></td>
+            <td><small>ADD: ${p.add_power || '—'} | PD: ${p.pd_mm || '—'}mm</small></td>
+            <td>
+              <button class="btn btn-sm btn-outline" onclick="viewPrescription(${p.id})">
+                <i class="bi bi-printer"></i> View & Print
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load prescriptions:', err);
+      }
+    }
+
+    async function viewPrescription(id) {
+      try {
+        const res = await API.get(`/api/prescriptions/${id}`);
+        const p = res.data;
+
+        document.getElementById('rxPrintContainer').innerHTML = `
+          <div class="rx-paper" id="printableRxCard">
+            <!-- Header -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--primary-navy); padding-bottom: 1rem; margin-bottom: 1rem;">
+              <div>
+                <h3 style="margin: 0; color: var(--primary-navy); font-weight: 800; letter-spacing: 0.5px;">EYECARE OPTICAL CLINIC</h3>
+                <div style="font-size: 0.85rem; color: var(--text-muted);">Optical Eyewear, Frames, Lenses & Optometric Measurements</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Manila, Philippines | Tel: (02) 8123-4567</div>
+              </div>
+              <div style="text-align: right;">
+                <span class="badge badge-primary" style="font-size: 0.9rem;">RX PRESCRIPTION</span>
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary-navy); margin-top: 0.35rem;">${p.prescription_code}</div>
+              </div>
+            </div>
+
+            <!-- Patient Info -->
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1.25rem; font-size: 0.9rem;">
+              <div>
+                <div>Patient Name: <strong>${Format.escapeHtml(p.first_name)} ${Format.escapeHtml(p.middle_name || '')} ${Format.escapeHtml(p.last_name)}</strong></div>
+                <div>Customer Code: <strong>${p.customer_code}</strong> | Contact: ${p.contact_number}</div>
+                <div>Address: ${Format.escapeHtml(p.address_line)}, ${Format.escapeHtml(p.city)}</div>
+              </div>
+              <div style="text-align: right;">
+                <div>Date: <strong>${Format.date(p.prescription_date)}</strong></div>
+                <div>Age/Gender: <strong>${Format.date(p.date_of_birth)} (${p.gender})</strong></div>
+              </div>
+            </div>
+
+            <!-- Optical Grid -->
+            <table class="table" style="border: 1px solid var(--primary-navy); margin-bottom: 1.25rem; text-align: center;">
+              <thead>
+                <tr style="background: var(--primary-navy); color: #fff;">
+                  <th style="color:#fff;">Eye</th>
+                  <th style="color:#fff;">Sphere (SPH)</th>
+                  <th style="color:#fff;">Cylinder (CYL)</th>
+                  <th style="color:#fff;">Axis</th>
+                  <th style="color:#fff;">Reading (ADD)</th>
+                  <th style="color:#fff;">PD (mm)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>OD (Right)</strong></td>
+                  <td><strong>${p.od_sph || '0.00'}</strong></td>
+                  <td>${p.od_cyl || '—'}</td>
+                  <td>${p.od_axis || '—'}</td>
+                  <td rowspan="2" style="vertical-align: middle;"><strong>${p.add_power || '—'}</strong></td>
+                  <td rowspan="2" style="vertical-align: middle;"><strong>${p.pd_mm || '—'} mm</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>OS (Left)</strong></td>
+                  <td><strong>${p.os_sph || '0.00'}</strong></td>
+                  <td>${p.os_cyl || '—'}</td>
+                  <td>${p.os_axis || '—'}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="margin-bottom: 2rem; font-size: 0.85rem; background: #fafbfc; padding: 0.75rem; border-radius: 4px; border: 1px dashed var(--border-color);">
+              <strong>Dispensing & Lens Notes:</strong><br>
+              ${Format.escapeHtml(p.notes || 'Dispense in accordance with standard optical tolerances. Recommend hard coating and UV protection.')}
+            </div>
+
+            <!-- Signature Line -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 2rem;">
+              <div style="font-size: 0.75rem; color: var(--text-muted); max-width: 320px;">
+                Valid for optical eyewear fabrication and lens replacement. Not valid for surgical or pathological claims.
+              </div>
+              <div style="text-align: center;">
+                <div style="font-weight: 700; border-bottom: 1px solid #000; padding: 0 2rem 0.2rem 2rem;">
+                  ${Format.escapeHtml(p.optometrist_name)}
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">Licensed Optometrist</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        openModal('viewRxModal');
+      } catch (err) {
+        Alert.error('Could not fetch prescription details.');
+      }
+    }
+
+    async function openNewRxModal() {
+      document.getElementById('newRxDate').value = new Date().toISOString().slice(0, 10);
+      const custSelect = document.getElementById('newRxCustomerSelect');
+      try {
+        const custRes = await API.get('/api/customers', { limit: 100 });
+        custSelect.innerHTML = '<option value="">-- Choose Patient --</option>' +
+          custRes.data.map(c => `<option value="${c.id}">${Format.escapeHtml(c.first_name)} ${Format.escapeHtml(c.last_name)} (${c.customer_code})</option>`).join('');
+      } catch (e) {}
+
+      openModal('newRxModal');
+    }
+
+    document.getElementById('newRxForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        customer_id: document.getElementById('newRxCustomerSelect').value,
+        optometrist_name: document.getElementById('newRxOptometrist').value.trim(),
+        prescription_date: document.getElementById('newRxDate').value,
+        od_sph: document.getElementById('rxOdSph').value.trim(),
+        od_cyl: document.getElementById('rxOdCyl').value.trim(),
+        od_axis: document.getElementById('rxOdAxis').value.trim(),
+        os_sph: document.getElementById('rxOsSph').value.trim(),
+        os_cyl: document.getElementById('rxOsCyl').value.trim(),
+        os_axis: document.getElementById('rxOsAxis').value.trim(),
+        add_power: document.getElementById('rxAddPower').value.trim(),
+        pd_mm: document.getElementById('rxPdMm').value.trim(),
+        notes: document.getElementById('rxNotes').value.trim()
+      };
+
+      try {
+        const res = await API.post('/api/prescriptions', payload);
+        if (res.success) {
+          Alert.success(`Prescription ${res.data.prescription_code} issued successfully.`);
+          closeModal('newRxModal');
+          loadPrescriptions();
+        }
+      } catch (err) {
+        Alert.error(err.message, 'Failed to issue prescription');
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth('ADMIN');
+      if (user) {
+        loadPrescriptions();
+        const urlParams = new URLSearchParams(window.location.search);
+        const rxId = urlParams.get('id');
+        if (rxId) viewPrescription(rxId);
+      }
+    });
+  </script>
+</body>
+</html>
