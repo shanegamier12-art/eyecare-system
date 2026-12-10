@@ -40,6 +40,9 @@
           <button class="btn btn-secondary btn-sm" onclick="openMovementsModal()">
             <i class="bi bi-clock-history"></i> Stock Movements Log
           </button>
+          <button class="btn btn-secondary btn-sm" onclick="openNewCategoryModal()">
+            <i class="bi bi-folder-plus"></i> Add New Category
+          </button>
           <button class="btn btn-primary btn-sm" onclick="openNewProductModal()">
             <i class="bi bi-plus-lg"></i> Add Product
           </button>
@@ -145,10 +148,7 @@
               <input type="text" id="prodSkuInput" class="form-control" required placeholder="e.g. FRM-AC-005">
             </div>
             <div class="form-group">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                <label class="form-label" style="margin-bottom: 0;">Category *</label>
-                <button type="button" class="btn btn-sm btn-outline" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;" onclick="openNewCategoryModal()">+ New</button>
-              </div>
+              <label class="form-label">Category *</label>
               <select id="prodCategorySelect" class="form-select" required></select>
             </div>
           </div>
