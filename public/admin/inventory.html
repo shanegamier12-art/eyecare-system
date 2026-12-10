@@ -121,6 +121,10 @@
             <div class="form-group">
               <label class="form-label">Category *</label>
               <select id="prodCategorySelect" class="form-select" required></select>
+              <div style="display: flex; gap: 0.4rem; margin-top: 0.4rem; align-items: center;">
+                <input type="text" id="newCategoryNameInput" class="form-control" placeholder="New category name..." style="flex: 1; min-width: 0;" onkeydown="if(event.key==='Enter'){event.preventDefault();addInlineCategory();}">
+                <button type="button" id="addInlineCategoryBtn" class="btn btn-sm btn-outline" onclick="addInlineCategory()" style="white-space: nowrap;">+ Add</button>
+              </div>
             </div>
           </div>
 
@@ -350,13 +354,54 @@
       document.getElementById('prodReorderLevel').value = p.reorder_level;
       document.getElementById('initialStockGroup').style.display = 'none';
       document.getElementById('prodImageInput').value = '';
+      document.getElementById('newCategoryNameInput').value = '';
       document.getElementById('prodImagePreview').src = Format.productImageUrl(p.image_path);
 
       openModal('productModal');
     }
 
+    async function addInlineCategory() {
+      const input = document.getElementById('newCategoryNameInput');
+      const btn = document.getElementById('addInlineCategoryBtn');
+      const name = input.value.trim();
+      if (!name) {
+        Toast.error('Please enter a category name.');
+        input.focus();
+        return null;
+      }
+
+      const existing = categoriesCache.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        document.getElementById('prodCategorySelect').value = existing.id;
+        input.value = '';
+        Toast.success(`Selected existing category "${existing.name}".`);
+        return existing.id;
+      }
+
+      btn.disabled = true;
+      try {
+        const res = await API.post('/api/categories', { name });
+        const created = res.data;
+        await loadCategories();
+        document.getElementById('prodCategorySelect').value = created.id;
+        input.value = '';
+        Toast.success(`Category "${created.name}" added.`);
+        return created.id;
+      } catch (err) {
+        Toast.error(err.message || 'Failed to add category.');
+        return null;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     document.getElementById('productForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const pendingCat = document.getElementById('newCategoryNameInput').value.trim();
+      if (pendingCat) {
+        const catId = await addInlineCategory();
+        if (!catId) return;
+      }
       const id = document.getElementById('prodId').value;
       const formData = new FormData();
 
