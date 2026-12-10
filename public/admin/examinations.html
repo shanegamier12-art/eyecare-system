@@ -205,13 +205,13 @@
 
     async function openNewExamModal() {
       document.getElementById('examDateInput').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('examOptometristInput').value = 'Dr. Alex Tan, OD';
+      document.getElementById('examOptometristInput').value = localStorage.getItem('eyecare_last_optometrist_name') || '';
 
       // Load customers
       const custSelect = document.getElementById('examCustomerSelect');
       try {
         const custRes = await API.get('/api/customers', { limit: 100 });
-        custSelect.innerHTML = '<option value="">-- Choose Patient --</option>' +
+        custSelect.innerHTML = '<option value="">-- Choose Customer --</option>' +
           custRes.data.map(c => `<option value="${c.id}">${Format.escapeHtml(c.first_name)} ${Format.escapeHtml(c.last_name)} (${c.customer_code})</option>`).join('');
       } catch (e) {}
 
@@ -226,8 +226,19 @@
       openModal('newExamModal');
     }
 
+    let isSubmittingExam = false;
+
     document.getElementById('newExamForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isSubmittingExam) return;
+      isSubmittingExam = true;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+      }
+
       const payload = {
         customer_id: document.getElementById('examCustomerSelect').value,
         appointment_id: document.getElementById('examAppointmentSelect').value || null,
@@ -247,12 +258,22 @@
       try {
         const res = await API.post('/api/examinations', payload);
         if (res.success) {
+          if (payload.optometrist_name) {
+            localStorage.setItem('eyecare_last_optometrist_name', payload.optometrist_name);
+          }
           Alert.success(`Record ${res.data.examination_code} saved.`);
           closeModal('newExamModal');
+          e.target.reset();
           loadExaminations();
         }
       } catch (err) {
         Alert.error(err.message, 'Failed to save examination');
+      } finally {
+        isSubmittingExam = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalHtml;
+        }
       }
     });
 

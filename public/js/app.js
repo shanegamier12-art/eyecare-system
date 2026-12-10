@@ -625,32 +625,32 @@ const PatientSummary = {
   },
 
   downloadHtml(bundle) {
-    const code = (bundle.profile?.customer_code || 'patient').replace(/[^a-zA-Z0-9_-]/g, '');
-    const bodyHtml = PatientSummary.renderHtml(bundle);
-    const doc = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<base href="${window.location.origin}/">
-<title>EyeCare Patient Summary - ${Format.escapeHtml(code)}</title>
-<style>
-  body { font-family: 'Segoe UI', Arial, sans-serif; color: #263445; margin: 24px; background: #fff; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; border: 1px solid #cbd5e1; background: #f8fafc; }
-  .small { font-size: 13px; }
-  .text-muted { color: #7B8794; }
-  img { max-width: 40px; max-height: 40px; }
-  @media print { body { margin: 0.8cm; } }
-</style>
-</head>
-<body>
-${bodyHtml}
-</body>
-</html>`;
-    const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+    const profile = bundle.profile || {};
+    const code = (profile.customer_code || 'customer').replace(/[^a-zA-Z0-9_-]/g, '');
+    const fullName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
+    const esc = (v) => `"${String(v === null || v === undefined ? '' : v).replace(/"/g, '""')}"`;
+    const rows = [
+      ['Section', 'Code', 'Date', 'Details', 'Status / Notes']
+    ];
+    rows.push(['Customer', code, profile.date_of_birth || '', `${fullName} | ${profile.email || ''} | ${profile.contact_number || ''}`, `${profile.address_line || ''}, ${profile.city || ''}, ${profile.province || ''}`]);
+    (bundle.appointments || []).forEach(a => {
+      rows.push(['Appointment', a.appointment_code, String(a.appointment_date || '').slice(0, 10), `${a.appointment_time || ''} | ${(a.services || []).map(s => s.service_name).join('; ')}`, a.status]);
+    });
+    (bundle.examinations || []).forEach(ex => {
+      rows.push(['Examination', ex.examination_code, String(ex.examination_date || '').slice(0, 10), `OD: ${ex.od_sph || '0.00'}/${ex.od_cyl || '-'}/${ex.od_axis || '-'} | OS: ${ex.os_sph || '0.00'}/${ex.os_cyl || '-'}/${ex.os_axis || '-'} | PD: ${ex.pd_mm || '-'}mm`, ex.optometrist_name || '']);
+    });
+    (bundle.prescriptions || []).forEach(rx => {
+      rows.push(['Prescription', rx.prescription_code, String(rx.prescription_date || '').slice(0, 10), `OD: ${rx.od_sph || '0.00'} | OS: ${rx.os_sph || '0.00'} | ADD: ${rx.add_power || '-'}`, rx.notes || '']);
+    });
+    (bundle.orders || []).forEach(o => {
+      rows.push(['Order', o.order_code, String(o.order_date || '').slice(0, 10), `Total: PHP ${Number(o.total_amount || 0).toFixed(2)}`, `${o.order_status} / ${o.payment_status}`]);
+    });
+    const csvContent = '\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `EyeCare-Patient-Summary-${code}.html`;
+    a.download = `EyeCare-Customer-Summary-${code}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
