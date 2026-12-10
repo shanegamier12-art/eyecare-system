@@ -103,6 +103,32 @@
     </div>
   </div>
 
+  <!-- Add Category Modal -->
+  <div class="modal-backdrop" id="categoryModal">
+    <div class="modal-dialog" style="max-width: 420px;">
+      <div class="modal-header">
+        <h4>Add Product Category</h4>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('categoryModal')">&times;</button>
+      </div>
+      <form id="categoryForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Category Name *</label>
+            <input type="text" id="catNameInput" class="form-control" required placeholder="e.g. Blue Light Glasses">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">Description</label>
+            <textarea id="catDescInput" class="form-control" rows="2" placeholder="Optional category description..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('categoryModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveCategoryBtn">Create Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Product Modal (Create/Edit) -->
   <div class="modal-backdrop" id="productModal">
     <div class="modal-dialog">
@@ -119,7 +145,10 @@
               <input type="text" id="prodSkuInput" class="form-control" required placeholder="e.g. FRM-AC-005">
             </div>
             <div class="form-group">
-              <label class="form-label">Category *</label>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                <label class="form-label" style="margin-bottom: 0;">Category *</label>
+                <button type="button" class="btn btn-sm btn-outline" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;" onclick="openNewCategoryModal()">+ New</button>
+              </div>
               <select id="prodCategorySelect" class="form-select" required></select>
             </div>
           </div>
@@ -248,6 +277,34 @@
 
     function closeModal(id) { document.getElementById(id).classList.remove('show'); }
     function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+    function openNewCategoryModal() {
+      document.getElementById('categoryForm').reset();
+      openModal('categoryModal');
+    }
+
+    document.getElementById('categoryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('saveCategoryBtn');
+      const name = document.getElementById('catNameInput').value.trim();
+      const description = document.getElementById('catDescInput').value.trim();
+      if (!name) return;
+
+      btn.disabled = true;
+      try {
+        const res = await API.post('/api/categories', { name, description });
+        await loadCategories();
+        if (res.data && res.data.id) {
+          document.getElementById('prodCategorySelect').value = res.data.id;
+        }
+        Toast.success('Category created!');
+        closeModal('categoryModal');
+      } catch (err) {
+        Toast.error(err.message || 'Failed to create category');
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     async function loadCategories() {
       try {
